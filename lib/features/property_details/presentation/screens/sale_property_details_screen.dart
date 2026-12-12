@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:kiraya_central/shared/widgets/screen_placeholder.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
+import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class SalePropertyDetailsScreen extends StatelessWidget {
   const SalePropertyDetailsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const ScreenPlaceholder(title: 'Sale Property Details');
+    return PropertyDetailsBody(listing: listingById('sale-1'));
   }
 }

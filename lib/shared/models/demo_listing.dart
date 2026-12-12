@@ -1,0 +1,143 @@
+import 'package:kiraya_central/core/constants/app_assets.dart';
+
+class DemoListing {
+  const DemoListing({
+    required this.id,
+    required this.title,
+    required this.locality,
+    required this.city,
+    required this.priceLabel,
+    required this.meta,
+    required this.image,
+    required this.badge,
+    required this.isSale,
+    this.baths = '3',
+    this.sqft = '1,500',
+    this.furnishing = 'Semi',
+    this.yearBuilt = '2020',
+    this.parking = '1 space(s)',
+    this.description =
+        'Located in Kondapur on the high-tension road area.',
+    this.amenities = const [
+      'Ceiling Fan',
+      'Car Parking',
+      'Lift',
+      'Security',
+      'Power Backup',
+      'Water Supply',
+    ],
+  });
+
+  final String id;
+  final String title;
+  final String locality;
+  final String city;
+  final String priceLabel;
+  final String meta;
+  final String image;
+  final String badge;
+  final bool isSale;
+  final String baths;
+  final String sqft;
+  final String furnishing;
+  final String yearBuilt;
+  final String parking;
+  final String description;
+  final List<String> amenities;
+
+  String get locationLine => '$locality, $city';
+}
+
+const demoListings = [
+  DemoListing(
+    id: '1',
+    title: '3 BHK Apartment, Kondapur',
+    locality: 'Kondapur',
+    city: 'Hyderabad',
+    priceLabel: '₹30,000/month',
+    meta: '3 BHK · 1,500 sq ft',
+    image: AppAssets.kondapur,
+    badge: 'For rent',
+    isSale: false,
+    description: 'Located in Kondapur on the high-tension road area.',
+  ),
+  DemoListing(
+    id: '2',
+    title: '3 BHK Apartment, Marredpally',
+    locality: 'Marredpally',
+    city: 'Hyderabad',
+    priceLabel: '₹30,000/month',
+    meta: '3 BHK · 1,500 sq ft · Semi-Furnished',
+    image: AppAssets.marredpally,
+    badge: 'For rent',
+    isSale: false,
+  ),
+  DemoListing(
+    id: '3',
+    title: '3 BHK Apartment, Maredpally',
+    locality: 'Maredpally',
+    city: 'Hyderabad',
+    priceLabel: '₹30,000/month',
+    meta: '3 BHK · 1,800 sq ft',
+    image: AppAssets.maredpally,
+    badge: 'For rent',
+    isSale: false,
+    sqft: '1,800',
+  ),
+  DemoListing(
+    id: '4',
+    title: '3 BHK Apartment, Marredpally',
+    locality: 'Marredpally',
+    city: 'Hyderabad',
+    priceLabel: '₹30,000/month',
+    meta: '3 BHK · 1,800 sq ft',
+    image: AppAssets.marredpally2,
+    badge: 'For rent',
+    isSale: false,
+    sqft: '1,800',
+  ),
+  DemoListing(
+    id: '5',
+    title: '2 BHK Apartment, Hitech City',
+    locality: 'Hitech City',
+    city: 'Hyderabad',
+    priceLabel: '₹50,000/month',
+    meta: '2 BHK · 1,500 sq ft',
+    image: AppAssets.maredpally,
+    badge: 'For rent',
+    isSale: false,
+  ),
+  DemoListing(
+    id: 'sale-1',
+    title: '3 BHK Premium Apartment, Kondapur',
+    locality: 'Kondapur',
+    city: 'Hyderabad, Telangana',
+    priceLabel: '₹1.45 Cr',
+    meta: '3 BHK · 1,850 sq ft',
+    image: AppAssets.premiumKondapur,
+    badge: 'For sale',
+    isSale: true,
+    baths: '3',
+    sqft: '1,850',
+    furnishing: 'Furnished',
+    yearBuilt: '2021',
+    parking: '2 space(s)',
+    description:
+        'Fully furnished 3 BHK in a premium gated community: Italian marble living room, dining area, three balconies with city views and designer bathrooms. Clubhouse, pool and gym. Ready to move.',
+    amenities: const [
+      'Air Conditioning',
+      'Refrigerator',
+      'Swimming Pool',
+      'Gym',
+      'Clubhouse',
+      'Car Parking',
+    ],
+  ),
+];
+
+DemoListing listingById(String id) {
+  return demoListings.firstWhere(
+    (item) => item.id == id,
+    orElse: () => demoListings.first,
+  );
+}

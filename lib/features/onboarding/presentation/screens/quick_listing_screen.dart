@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:kiraya_central/shared/widgets/screen_placeholder.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_paths.dart';
+import 'package:kiraya_central/core/constants/app_assets.dart';
+import 'package:kiraya_central/features/onboarding/presentation/widgets/onboarding_page_view.dart';
 
 class QuickListingScreen extends StatelessWidget {
   const QuickListingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const ScreenPlaceholder(title: 'Quick Listing Onboarding');
+    return OnboardingLayout(
+      image: AppAssets.maredpally,
+      title: 'List in minutes',
+      body: 'Post your property in under 5 minutes. First listing free.',
+      cta: 'Get started',
+      index: 2,
+      onNext: () => context.go(RoutePaths.login),
+    );
   }
 }
