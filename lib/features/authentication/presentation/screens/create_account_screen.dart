@@ -32,6 +32,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   children: [
                     IconButton(
                       padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft,
                       constraints:
                           const BoxConstraints(minWidth: 44, minHeight: 44),
                       onPressed: () => context.go(RoutePaths.login),
@@ -109,6 +110,7 @@ class _RoleChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? AppColors.ink : Colors.transparent,
@@ -119,6 +121,8 @@ class _RoleChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: AppTextStyles.medium14.copyWith(
             color: selected ? AppColors.surface : AppColors.muted,
           ),

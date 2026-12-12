@@ -32,12 +32,14 @@ class UserProfileScreen extends StatelessWidget {
                     child: Text('R', style: AppTextStyles.h2),
                   ),
                   const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Raju', style: AppTextStyles.h3),
-                      Text('+91 98765 43210', style: AppTextStyles.muted14),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Raju', style: AppTextStyles.h3),
+                        Text('+91 98765 43210', style: AppTextStyles.muted14),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -124,8 +126,15 @@ class UserProfileScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(title, style: AppTextStyles.body14),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body14,
+            ),
+          ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -153,14 +162,26 @@ class UserProfileScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTextStyles.body14),
-              Text(when, style: AppTextStyles.caption),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body14,
+                ),
+                Text(
+                  when,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption,
+                ),
+              ],
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(

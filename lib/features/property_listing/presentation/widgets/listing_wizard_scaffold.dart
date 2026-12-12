@@ -61,6 +61,8 @@ class ListingWizardScaffold extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             'Step $step of 6 · $stepLabel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.caption,
                           ),
                         ),
@@ -112,7 +114,7 @@ class SelectChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: selected ? AppColors.ink : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -120,10 +122,18 @@ class SelectChip extends StatelessWidget {
             color: selected ? AppColors.ink : AppColors.border,
           ),
         ),
-        child: Text(
-          label,
-          style: AppTextStyles.medium14.copyWith(
-            color: selected ? AppColors.surface : AppColors.ink,
+        child: Center(
+          widthFactor: 1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: AppTextStyles.medium14.copyWith(
+                color: selected ? AppColors.surface : AppColors.ink,
+              ),
+            ),
           ),
         ),
       ),

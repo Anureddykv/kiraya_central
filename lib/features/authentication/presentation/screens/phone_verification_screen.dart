@@ -23,13 +23,14 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
                 padding: EdgeInsets.zero,
+                alignment: Alignment.centerLeft,
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: () => context.go(RoutePaths.login),
                 icon: const Icon(Icons.chevron_left, size: 22),

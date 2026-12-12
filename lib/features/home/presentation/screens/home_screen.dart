@@ -42,7 +42,14 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: AppColors.muted,
                             ),
                             const SizedBox(width: 6),
-                            Text('Hyderabad', style: AppTextStyles.muted14),
+                            Flexible(
+                              child: Text(
+                                'Hyderabad',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.muted14,
+                              ),
+                            ),
                             const Icon(
                               Icons.chevron_right,
                               size: 14,
@@ -126,11 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 36,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
                 children: [
                   for (final chip in [
                     'All',
@@ -171,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 240,
+              height: 248,
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
@@ -213,16 +219,19 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _service(Icons.apartment, 'Property management'),
-                  const SizedBox(width: 8),
-                  _service(Icons.verified_user_outlined, 'Tenant verification'),
-                  const SizedBox(width: 8),
-                  _service(Icons.description_outlined, 'Rental agreements'),
-                  const SizedBox(width: 8),
-                  _service(Icons.public, 'NRI services'),
-                ],
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _service(Icons.apartment, 'Property management'),
+                    const SizedBox(width: 8),
+                    _service(Icons.verified_user_outlined, 'Tenant verification'),
+                    const SizedBox(width: 8),
+                    _service(Icons.description_outlined, 'Rental agreements'),
+                    const SizedBox(width: 8),
+                    _service(Icons.public, 'NRI services'),
+                  ],
+                ),
               ),
             ),
           ],
@@ -266,8 +275,8 @@ class _HomeScreenState extends State<HomeScreen> {
       child: GestureDetector(
         onTap: () => context.push(RoutePaths.services),
         child: Container(
-          height: 79,
-          padding: const EdgeInsets.all(12),
+          constraints: const BoxConstraints(minHeight: 82),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -281,6 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 label,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.serviceLabel,
               ),
             ],

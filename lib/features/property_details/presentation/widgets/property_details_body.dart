@@ -118,16 +118,19 @@ class PropertyDetailsBody extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          _stat('BHK', listing.isSale ? '3' : '3'),
-                          const SizedBox(width: 8),
-                          _stat('Baths', listing.baths),
-                          const SizedBox(width: 8),
-                          _stat('Sq ft', listing.sqft),
-                          const SizedBox(width: 8),
-                          _stat('Furnishing', listing.furnishing),
-                        ],
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _stat('BHK', listing.isSale ? '3' : '3'),
+                            const SizedBox(width: 8),
+                            _stat('Baths', listing.baths),
+                            const SizedBox(width: 8),
+                            _stat('Sq ft', listing.sqft),
+                            const SizedBox(width: 8),
+                            _stat('Furnishing', listing.furnishing),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 20),
                       Text('Overview', style: AppTextStyles.h3),
@@ -289,18 +292,27 @@ class PropertyDetailsBody extends StatelessWidget {
   static Widget _stat(String label, String value) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.photoFallback,
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(label, style: AppTextStyles.caption),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption,
+            ),
             const SizedBox(height: 4),
             Text(
               value,
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w600,

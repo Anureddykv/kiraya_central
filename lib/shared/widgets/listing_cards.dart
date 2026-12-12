@@ -67,6 +67,8 @@ class HorizontalListingCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     listing.priceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body14.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -74,6 +76,8 @@ class HorizontalListingCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     listing.meta.split(' · ').take(2).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption,
                   ),
                 ],
@@ -212,6 +216,7 @@ class CompactListingRow extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Icon(
                         filledHeart ? Icons.favorite : Icons.favorite_border,
                         size: 16,
@@ -224,12 +229,16 @@ class CompactListingRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     listing.priceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body14.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     listing.meta.split(' · ').take(2).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption,
                   ),
                 ],

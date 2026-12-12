@@ -55,8 +55,15 @@ class PropertyMapScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  Text('11 homes', style: AppTextStyles.muted14),
-                  const Spacer(),
+                  Expanded(
+                    child: Text(
+                      '11 homes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.muted14,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   _chip('Newest ↓', false),
                   const SizedBox(width: 8),
                   GestureDetector(

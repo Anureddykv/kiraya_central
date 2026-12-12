@@ -57,8 +57,13 @@ class GuestProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
-                    Text('Prototype platform', style: AppTextStyles.body14),
-                    const Spacer(),
+                    Expanded(
+                      child: Text(
+                        'Prototype platform',
+                        style: AppTextStyles.body14,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
@@ -106,8 +111,8 @@ class GuestProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Text(label, style: AppTextStyles.body14),
-          const Spacer(),
+          Expanded(child: Text(label, style: AppTextStyles.body14)),
+          const SizedBox(width: 8),
           Switch(value: value, onChanged: (_) {}, activeThumbColor: AppColors.surface, activeTrackColor: AppColors.ink),
         ],
       ),
@@ -119,8 +124,8 @@ class GuestProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       child: Row(
         children: [
-          Text(label, style: AppTextStyles.body14),
-          const Spacer(),
+          Expanded(child: Text(label, style: AppTextStyles.body14)),
+          const SizedBox(width: 8),
           Text(value, style: AppTextStyles.body14),
         ],
       ),
@@ -132,8 +137,8 @@ class GuestProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          Text(label, style: AppTextStyles.body14),
-          const Spacer(),
+          Expanded(child: Text(label, style: AppTextStyles.body14)),
+          const SizedBox(width: 8),
           const Icon(Icons.chevron_right, size: 16, color: AppColors.muted),
         ],
       ),

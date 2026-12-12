@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:kiraya_central/app/theme/app_theme.dart';
+import 'package:kiraya_central/features/authentication/presentation/screens/create_account_screen.dart';
+import 'package:kiraya_central/features/authentication/presentation/screens/login_screen.dart';
+import 'package:kiraya_central/features/authentication/presentation/screens/phone_verification_screen.dart';
+import 'package:kiraya_central/features/home/presentation/screens/home_screen.dart';
+import 'package:kiraya_central/features/profile/presentation/screens/guest_profile_screen.dart';
+import 'package:kiraya_central/features/profile/presentation/screens/user_profile_screen.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
+import 'package:kiraya_central/features/property_listing/presentation/screens/property_details_and_amenities_screen.dart';
+import 'package:kiraya_central/features/property_listing/presentation/screens/property_type_and_basics_screen.dart';
+import 'package:kiraya_central/features/search/presentation/screens/property_map_screen.dart';
+import 'package:kiraya_central/features/search/presentation/screens/search_results_screen.dart';
+import 'package:kiraya_central/shared/models/demo_listing.dart';
+import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  Future<void> pumpAtSize(
+    WidgetTester tester,
+    Widget child,
+    Size size,
+  ) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final errors = <FlutterErrorDetails>[];
+    final previousOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      errors.add(details);
+    };
+    addTearDown(() {
+      FlutterError.onError = previousOnError;
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: child,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      errors,
+      isEmpty,
+      reason: errors.map((e) => e.exceptionAsString()).join('\n'),
+    );
+  }
+
+  for (final size in [const Size(360, 800), const Size(392.7, 800)]) {
+    final label = '${size.width}x${size.height}';
+
+    testWidgets('PhoneVerificationScreen renders without overflow at $label',
+        (tester) async {
+      await pumpAtSize(tester, const PhoneVerificationScreen(), size);
+      expect(find.text('Verify your number'), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(6));
+    });
+
+    testWidgets('HomeScreen with bottom nav renders without overflow at $label',
+        (tester) async {
+      await pumpAtSize(
+        tester,
+        const Scaffold(
+          body: HomeScreen(),
+          bottomNavigationBar: AppBottomNavigation(current: AppTab.home),
+        ),
+        size,
+      );
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Property management'), findsOneWidget);
+      expect(find.text('Rental agreements'), findsOneWidget);
+    });
+
+    testWidgets('LoginScreen and CreateAccountScreen render without overflow at $label',
+        (tester) async {
+      await pumpAtSize(tester, const LoginScreen(), size);
+      expect(find.text('Welcome back'), findsOneWidget);
+
+      await pumpAtSize(tester, const CreateAccountScreen(), size);
+      expect(find.text('Create account'), findsWidgets);
+    });
+
+    testWidgets('PropertyDetailsBody renders without overflow at $label',
+        (tester) async {
+      await pumpAtSize(
+        tester,
+        PropertyDetailsBody(listing: demoListings.last),
+        size,
+      );
+      expect(find.text('WhatsApp'), findsOneWidget);
+      expect(find.text('Schedule'), findsOneWidget);
+    });
+
+    testWidgets('Listing wizard screens render without overflow at $label',
+        (tester) async {
+      await pumpAtSize(tester, const PropertyTypeAndBasicsScreen(), size);
+      expect(find.text('Type & basics'), findsOneWidget);
+
+      await pumpAtSize(
+        tester,
+        const PropertyDetailsAndAmenitiesScreen(),
+        size,
+      );
+      expect(find.text('Unfurnished'), findsOneWidget);
+    });
+
+    testWidgets('Profile and search screens render without overflow at $label',
+        (tester) async {
+      await pumpAtSize(tester, const UserProfileScreen(), size);
+      expect(find.text('My listings'), findsOneWidget);
+
+      await pumpAtSize(tester, const GuestProfileScreen(), size);
+      expect(find.text('Not signed in'), findsOneWidget);
+
+      await pumpAtSize(tester, const SearchResultsScreen(), size);
+      expect(find.text('11 homes'), findsOneWidget);
+
+      await pumpAtSize(tester, const PropertyMapScreen(), size);
+      expect(find.text('Map view · Hyderabad'), findsOneWidget);
+    });
+  }
+}

@@ -33,53 +33,69 @@ class _OtpInputFieldState extends State<OtpInputField> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(6, (i) {
-        return Padding(
-          padding: EdgeInsets.only(right: i == 5 ? 0 : 12),
-          child: SizedBox(
-            width: 48,
-            height: 56,
-            child: TextField(
-              controller: _controllers[i],
-              focusNode: _nodes[i],
-              textAlign: TextAlign.center,
-              style: AppTextStyles.h1.copyWith(fontSize: 20, height: 1),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(1),
-                FilteringTextInputFormatter.digitsOnly,
-              ],
-              onChanged: (value) {
-                if (value.isNotEmpty && i < 5) {
-                  _nodes[i + 1].requestFocus();
-                }
-                _emit();
-              },
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: AppColors.surface,
-                contentPadding: EdgeInsets.zero,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(
-                    color: AppColors.focusBorder,
-                    width: 2,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(
-                    color: AppColors.focusBorder,
-                    width: 2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const count = 6;
+        const preferredBoxWidth = 48.0;
+        const preferredGap = 12.0;
+        final availableWidth = constraints.maxWidth;
+        final preferredTotalWidth =
+            count * preferredBoxWidth + (count - 1) * preferredGap;
+        final gap = availableWidth >= preferredTotalWidth
+            ? preferredGap
+            : (availableWidth * 0.028).clamp(4.0, preferredGap);
+        final boxWidth =
+            ((availableWidth - gap * (count - 1)) / count).clamp(28.0, preferredBoxWidth);
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(count, (i) {
+            return Padding(
+              padding: EdgeInsets.only(right: i == count - 1 ? 0 : gap),
+              child: SizedBox(
+                width: boxWidth,
+                height: 56,
+                child: TextField(
+                  controller: _controllers[i],
+                  focusNode: _nodes[i],
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.h1.copyWith(fontSize: 20, height: 1),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(1),
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  onChanged: (value) {
+                    if (value.isNotEmpty && i < count - 1) {
+                      _nodes[i + 1].requestFocus();
+                    }
+                    _emit();
+                  },
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    contentPadding: EdgeInsets.zero,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: const BorderSide(
+                        color: AppColors.focusBorder,
+                        width: 2,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: const BorderSide(
+                        color: AppColors.focusBorder,
+                        width: 2,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         );
-      }),
+      },
     );
   }
 }

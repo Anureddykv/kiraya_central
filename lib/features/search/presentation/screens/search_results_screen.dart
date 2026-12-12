@@ -59,8 +59,15 @@ class SearchResultsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  Text('11 homes', style: AppTextStyles.muted14),
-                  const Spacer(),
+                  Expanded(
+                    child: Text(
+                      '11 homes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.muted14,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   _pill('Newest ↓'),
                   const SizedBox(width: 8),
                   _iconBtn(Icons.view_list, filled: true),

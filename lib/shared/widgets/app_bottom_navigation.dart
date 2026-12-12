@@ -44,28 +44,33 @@ class AppBottomNavigation extends StatelessWidget {
             Expanded(
               child: InkWell(
                 onTap: () => context.push(RoutePaths.listingType),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: AppColors.ink,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: AppColors.ink,
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          size: 18,
+                          color: AppColors.surface,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.add,
-                        size: 18,
-                        color: AppColors.surface,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Post',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.tab.copyWith(color: AppColors.ink),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Post',
-                      style: AppTextStyles.tab.copyWith(color: AppColors.ink),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -123,7 +128,12 @@ class AppBottomNavigation extends StatelessWidget {
             children: [
               Icon(selected ? selectedIcon : icon, size: 24, color: color),
               const SizedBox(height: 4),
-              Text(label, style: AppTextStyles.tab.copyWith(color: color)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.tab.copyWith(color: color),
+              ),
             ],
           ),
         ),

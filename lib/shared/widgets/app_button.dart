@@ -44,26 +44,33 @@ class AppButton extends StatelessWidget {
                     ? null
                     : Border.all(color: AppColors.border),
               ),
-              child: Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(
-                        icon,
-                        size: 18,
-                        color: isPrimary ? AppColors.surface : AppColors.ink,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(
+                          icon,
+                          size: 18,
+                          color: isPrimary ? AppColors.surface : AppColors.ink,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: isPrimary
+                              ? AppTextStyles.semi16
+                              : AppTextStyles.medium14,
+                        ),
                       ),
-                      const SizedBox(width: 8),
                     ],
-                    Text(
-                      label,
-                      style: isPrimary
-                          ? AppTextStyles.semi16
-                          : AppTextStyles.medium14,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
