@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
+import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
@@ -12,6 +16,8 @@ class PropertyDetailsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final details = findOrPutController(() => PropertyDetailsController());
+    final favorites = findOrPutController(() => FavoritesController());
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
@@ -35,17 +41,31 @@ class PropertyDetailsBody extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              children: [
-                                _circle(Icons.chevron_left, () => context.pop()),
-                                const Spacer(),
-                                _circle(Icons.favorite_border, () {}),
-                                const SizedBox(width: 8),
-                                _circle(Icons.ios_share, () {}),
-                              ],
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                              child: Row(
+                                children: [
+                                  _circle(Icons.chevron_left, () => context.pop()),
+                                  const Spacer(),
+                                  Obx(() {
+                                    final saved = favorites.isSaved(listing.id);
+                                    return _circle(
+                                      saved
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      () => favorites.toggleSaved(listing.id),
+                                    );
+                                  }),
+                                  const SizedBox(width: 8),
+                                  _circle(Icons.ios_share, () {}),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -122,7 +142,10 @@ class PropertyDetailsBody extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _stat('BHK', listing.isSale ? '3' : '3'),
+                            _stat(
+                              'BHK',
+                              listing.meta.split(' ').first,
+                            ),
                             const SizedBox(width: 8),
                             _stat('Baths', listing.baths),
                             const SizedBox(width: 8),
@@ -175,7 +198,17 @@ class PropertyDetailsBody extends StatelessWidget {
                       if (listing.isSale)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text('Show all 12', style: AppTextStyles.medium14),
+                          child: Obx(
+                            () => GestureDetector(
+                              onTap: details.toggleShowAllAmenities,
+                              child: Text(
+                                details.showAllAmenities.value
+                                    ? 'Show fewer'
+                                    : 'Show all 12',
+                                style: AppTextStyles.medium14,
+                              ),
+                            ),
+                          ),
                         ),
                       const SizedBox(height: 20),
                       Text('Location', style: AppTextStyles.h3),
@@ -247,32 +280,48 @@ class PropertyDetailsBody extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
+                  flex: 4,
                   child: AppButton(
                     label: 'Call',
                     variant: AppButtonVariant.outline,
                     icon: Icons.phone_outlined,
+                    iconSize: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
                     onPressed: () {},
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
+                  flex: 5,
                   child: AppButton(
                     label: 'WhatsApp',
                     variant: AppButtonVariant.outline,
                     icon: Icons.chat_bubble_outline,
+                    iconSize: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
                     onPressed: () {},
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: AppButton(
-                    label: 'Schedule',
-                    icon: Icons.calendar_today_outlined,
-                    height: 48,
-                    onPressed: () {},
-                  ),
+                  flex: 5,
+                  child: Obx(() {
+                    final scheduled = details.isVisitScheduled(listing.id);
+                    return AppButton(
+                      label: scheduled ? 'Requested' : 'Schedule',
+                      icon: Icons.calendar_today_outlined,
+                      iconSize: 16,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      labelStyle: AppTextStyles.medium14.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.surface,
+                      ),
+                      height: 48,
+                      onPressed: () => details.scheduleVisit(listing),
+                    );
+                  }),
                 ),
               ],
             ),

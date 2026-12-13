@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
 class PropertyManagementScreen extends StatelessWidget {
@@ -16,6 +19,7 @@ class PropertyManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final services = findOrPutController(() => ServicesController());
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -23,7 +27,9 @@ class PropertyManagementScreen extends StatelessWidget {
           onPressed: () => context.pop(),
           icon: const Icon(Icons.chevron_left),
         ),
-        title: Text('Property management', style: AppTextStyles.h3),
+        title: Obx(
+          () => Text(services.selectedServiceTitle.value, style: AppTextStyles.h3),
+        ),
         centerTitle: true,
       ),
       body: Column(
@@ -32,7 +38,12 @@ class PropertyManagementScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
               children: [
-                Text('Property management', style: AppTextStyles.h2),
+                Obx(
+                  () => Text(
+                    services.selectedServiceTitle.value,
+                    style: AppTextStyles.h2,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Hand over the whole tenancy — finding the tenant, collecting rent and looking after the property.',
@@ -65,7 +76,17 @@ class PropertyManagementScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: AppButton(label: 'Request a callback', onPressed: () {}),
+            child: Obx(() {
+              final title = services.selectedServiceTitle.value;
+              final requested = services.hasRequestedCallback(title);
+              return AppButton(
+                label: requested ? 'Callback requested' : 'Request a callback',
+                enabled: !requested,
+                onPressed: requested
+                    ? null
+                    : () => services.requestCallback(title),
+              );
+            }),
           ),
         ],
       ),

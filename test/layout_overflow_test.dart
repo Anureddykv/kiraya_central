@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kiraya_central/app/theme/app_theme.dart';
 import 'package:kiraya_central/features/authentication/presentation/screens/create_account_screen.dart';
@@ -21,6 +22,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  tearDown(() {
+    Get.reset();
+  });
+
   Future<void> pumpAtSize(
     WidgetTester tester,
     Widget child,
@@ -38,17 +43,18 @@ void main() {
     FlutterError.onError = (details) {
       errors.add(details);
     };
-    addTearDown(() {
-      FlutterError.onError = previousOnError;
-    });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: child,
-      ),
-    );
-    await tester.pumpAndSettle();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: child,
+        ),
+      );
+      await tester.pumpAndSettle();
+    } finally {
+      FlutterError.onError = previousOnError;
+    }
 
     expect(
       errors,
@@ -80,6 +86,7 @@ void main() {
 
       await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
 
       expect(find.text('Our services'), findsOneWidget);
       expect(find.text('Property management'), findsOneWidget);
@@ -102,8 +109,12 @@ void main() {
         PropertyDetailsBody(listing: demoListings.last),
         size,
       );
+      expect(find.text('Call'), findsOneWidget);
       expect(find.text('WhatsApp'), findsOneWidget);
       expect(find.text('Schedule'), findsOneWidget);
+
+      final backTop = tester.getTopLeft(find.byIcon(Icons.chevron_left)).dy;
+      expect(backTop, lessThan(60));
     });
 
     testWidgets('Listing wizard screens render without overflow at $label',

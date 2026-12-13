@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class HorizontalListingCard extends StatelessWidget {
@@ -35,10 +38,10 @@ class HorizontalListingCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(listing.image, fit: BoxFit.cover),
-                  const Positioned(
+                  Positioned(
                     top: 8,
                     right: 8,
-                    child: _HeartChip(),
+                    child: _HeartChip(listingId: listing.id),
                   ),
                   Positioned(
                     left: 8,
@@ -122,7 +125,11 @@ class VerticalListingCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(listing.image, fit: BoxFit.cover),
-                  const Positioned(top: 8, right: 8, child: _HeartChip()),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: _HeartChip(listingId: listing.id),
+                  ),
                   Positioned(
                     left: 8,
                     bottom: 8,
@@ -217,10 +224,9 @@ class CompactListingRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(
-                        filledHeart ? Icons.favorite : Icons.favorite_border,
-                        size: 16,
-                        color: filledHeart ? AppColors.badge : AppColors.ink,
+                      _HeartIconButton(
+                        listingId: listing.id,
+                        forceFilled: filledHeart,
                       ),
                     ],
                   ),
@@ -252,19 +258,58 @@ class CompactListingRow extends StatelessWidget {
 }
 
 class _HeartChip extends StatelessWidget {
-  const _HeartChip();
+  const _HeartChip({required this.listingId});
+  final String listingId;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: const BoxDecoration(
-        color: Color(0xE6FFFFFF),
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(Icons.favorite_border, size: 15, color: AppColors.ink),
-    );
+    final favorites = findOrPutController(() => FavoritesController());
+    return Obx(() {
+      final saved = favorites.isSaved(listingId);
+      return GestureDetector(
+        onTap: () => favorites.toggleSaved(listingId),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: const BoxDecoration(
+            color: Color(0xE6FFFFFF),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            saved ? Icons.favorite : Icons.favorite_border,
+            size: 15,
+            color: saved ? AppColors.badge : AppColors.ink,
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _HeartIconButton extends StatelessWidget {
+  const _HeartIconButton({
+    required this.listingId,
+    this.forceFilled = false,
+  });
+
+  final String listingId;
+  final bool forceFilled;
+
+  @override
+  Widget build(BuildContext context) {
+    final favorites = findOrPutController(() => FavoritesController());
+    return Obx(() {
+      final isFavorite = favorites.isSaved(listingId);
+      final saved = forceFilled || isFavorite;
+      return GestureDetector(
+        onTap: () => favorites.toggleSaved(listingId),
+        child: Icon(
+          saved ? Icons.favorite : Icons.favorite_border,
+          size: 16,
+          color: saved ? AppColors.badge : AppColors.ink,
+        ),
+      );
+    });
   }
 }
 

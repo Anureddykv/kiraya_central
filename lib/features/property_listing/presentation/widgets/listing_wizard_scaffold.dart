@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
 class ListingWizardScaffold extends StatelessWidget {
@@ -70,7 +72,15 @@ class ListingWizardScaffold extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      final listingController = findOrPutController(
+                        () => PropertyListingController(),
+                      );
+                      listingController.saveDraft();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Draft saved')),
+                      );
+                    },
                     child: Text('Save draft', style: AppTextStyles.medium14),
                   ),
                 ],

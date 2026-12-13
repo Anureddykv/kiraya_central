@@ -12,6 +12,10 @@ class AppButton extends StatelessWidget {
     this.enabled = true,
     this.icon,
     this.height = AppDimensions.buttonHeight,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10),
+    this.labelStyle,
+    this.iconSize = 18,
+    this.iconSpacing = 6,
   });
 
   final String label;
@@ -20,11 +24,17 @@ class AppButton extends StatelessWidget {
   final bool enabled;
   final IconData? icon;
   final double height;
+  final EdgeInsetsGeometry padding;
+  final TextStyle? labelStyle;
+  final double iconSize;
+  final double iconSpacing;
 
   @override
   Widget build(BuildContext context) {
     final isPrimary = variant == AppButtonVariant.primary;
     final opacity = enabled ? 1.0 : 0.4;
+    final effectiveStyle =
+        labelStyle ?? (isPrimary ? AppTextStyles.semi16 : AppTextStyles.medium14);
 
     return Opacity(
       opacity: opacity,
@@ -45,31 +55,29 @@ class AppButton extends StatelessWidget {
                     : Border.all(color: AppColors.border),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: padding,
                 child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(
-                          icon,
-                          size: 18,
-                          color: isPrimary ? AppColors.surface : AppColors.ink,
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(
-                        child: Text(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(
+                            icon,
+                            size: iconSize,
+                            color: isPrimary ? AppColors.surface : AppColors.ink,
+                          ),
+                          SizedBox(width: iconSpacing),
+                        ],
+                        Text(
                           label,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: isPrimary
-                              ? AppTextStyles.semi16
-                              : AppTextStyles.medium14,
+                          style: effectiveStyle,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

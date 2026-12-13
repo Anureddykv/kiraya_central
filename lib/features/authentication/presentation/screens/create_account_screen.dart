@@ -1,24 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
+import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/authentication/presentation/widgets/phone_input_field.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 
-class CreateAccountScreen extends StatefulWidget {
+class CreateAccountScreen extends StatelessWidget {
   const CreateAccountScreen({super.key});
 
   @override
-  State<CreateAccountScreen> createState() => _CreateAccountScreenState();
-}
-
-class _CreateAccountScreenState extends State<CreateAccountScreen> {
-  bool _tenant = true;
-
-  @override
   Widget build(BuildContext context) {
+    final auth = findOrPutController(() => AuthController());
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -45,35 +43,49 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     const SizedBox(height: 24),
                     Text('I am a', style: AppTextStyles.medium14),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _RoleChip(
-                            label: 'Tenant / Buyer',
-                            selected: _tenant,
-                            onTap: () => setState(() => _tenant = true),
+                    Obx(() {
+                      final isTenant =
+                          auth.selectedRole.value == UserRole.tenantOrBuyer;
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: _RoleChip(
+                              label: 'Tenant / Buyer',
+                              selected: isTenant,
+                              onTap: () => auth.setRole(UserRole.tenantOrBuyer),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _RoleChip(
-                            label: 'Owner',
-                            selected: !_tenant,
-                            onTap: () => setState(() => _tenant = false),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _RoleChip(
+                              label: 'Owner',
+                              selected: !isTenant,
+                              onTap: () => auth.setRole(UserRole.owner),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      );
+                    }),
                     const SizedBox(height: 20),
-                    const AppTextField(label: 'Full name', hint: 'Your name'),
+                    AppTextField(
+                      label: 'Full name',
+                      hint: 'Your name',
+                      initialValue: auth.fullName.value,
+                      onChanged: auth.setFullName,
+                    ),
                     const SizedBox(height: 20),
                     Text('Phone number', style: AppTextStyles.medium14),
                     const SizedBox(height: 8),
-                    const PhoneInputField(initial: '98765 43210'),
+                    PhoneInputField(
+                      initial: auth.phoneNumber.value,
+                      onChanged: auth.setPhoneNumber,
+                    ),
                     const SizedBox(height: 20),
-                    const AppTextField(
+                    AppTextField(
                       label: 'Email (optional)',
                       hint: 'you@example.com',
+                      initialValue: auth.email.value,
+                      onChanged: auth.setEmail,
                     ),
                   ],
                 ),
@@ -83,7 +95,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: AppButton(
                 label: 'Create account',
-                onPressed: () => context.go(RoutePaths.verifyPhone),
+                onPressed: () {
+                  auth.prepareSignUp();
+                  context.go(RoutePaths.verifyPhone);
+                },
               ),
             ),
           ],

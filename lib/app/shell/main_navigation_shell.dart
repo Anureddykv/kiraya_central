@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/shell/bottom_navigation_controller.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 
 class MainNavigationShell extends StatelessWidget {
@@ -9,13 +11,16 @@ class MainNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [AppTab.home, AppTab.search, AppTab.saved, AppTab.profile];
+    final navController =
+        findOrPutController(() => BottomNavigationController());
+    final tabs = BottomNavigationController.tabs;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: AppBottomNavigation(
         current: tabs[navigationShell.currentIndex],
         onSelected: (tab) {
           final index = tabs.indexOf(tab);
+          navController.setIndex(index);
           navigationShell.goBranch(
             index,
             initialLocation: index == navigationShell.currentIndex,

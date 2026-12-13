@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/splash/presentation/controllers/splash_controller.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -12,10 +14,13 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  late final SplashController _controller;
+
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 1600), _goNext);
+    _controller = findOrPutController(() => SplashController());
+    _controller.scheduleNavigation(_goNext);
   }
 
   void _goNext() {
@@ -26,7 +31,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: _goNext,
+      onTap: () => _controller.completeImmediately(_goNext),
       child: Scaffold(
         backgroundColor: AppColors.ink,
         body: Center(

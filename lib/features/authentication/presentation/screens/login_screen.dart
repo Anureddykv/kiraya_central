@@ -4,6 +4,8 @@ import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
+import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/authentication/presentation/widgets/phone_input_field.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
@@ -12,6 +14,7 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = findOrPutController(() => AuthController());
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -48,11 +51,17 @@ class LoginScreen extends StatelessWidget {
                       const SizedBox(height: 32),
                       Text('Phone number', style: AppTextStyles.medium14),
                       const SizedBox(height: 8),
-                      const PhoneInputField(initial: '98765 43210'),
+                      PhoneInputField(
+                        initial: auth.phoneNumber.value,
+                        onChanged: auth.setPhoneNumber,
+                      ),
                       const SizedBox(height: 16),
                       AppButton(
                         label: 'Get OTP',
-                        onPressed: () => context.go(RoutePaths.verifyPhone),
+                        onPressed: () {
+                          auth.requestOtp();
+                          context.go(RoutePaths.verifyPhone);
+                        },
                       ),
                       const SizedBox(height: 16),
                       Row(
@@ -70,7 +79,10 @@ class LoginScreen extends StatelessWidget {
                         label: 'Continue with Google',
                         variant: AppButtonVariant.outline,
                         height: 54,
-                        onPressed: () => context.go(RoutePaths.home),
+                        onPressed: () {
+                          auth.signInWithGoogle();
+                          context.go(RoutePaths.home);
+                        },
                       ),
                       const Spacer(),
                       const SizedBox(height: 24),
