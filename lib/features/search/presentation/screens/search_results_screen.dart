@@ -1,12 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
+import 'package:kiraya_central/shared/widgets/app_bottom_sheet.dart';
+import 'package:kiraya_central/shared/widgets/app_empty_state.dart';
+import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class SearchResultsScreen extends StatelessWidget {
@@ -15,16 +21,24 @@ class SearchResultsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final search = findOrPutController(() => PropertySearchController());
+    final profile = findOrPutController(() => ProfileController());
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: const PlatformPostFab(),
       bottomNavigationBar: const AppBottomNavigation(current: AppTab.search),
       body: SafeArea(
         child: Obx(() {
+          final isAndroid = profile.isAndroidPlatform;
           final listings = search.results;
           final locality = search.selectedLocality.value;
           final countLabel = search.query.value.isEmpty &&
                   (locality == null || locality == 'Hyderabad') &&
-                  search.isRentOnly.value
+                  search.listingTypeFilter.value == AppStrings.rent &&
+                  search.selectedPropertyTypes.isEmpty &&
+                  search.selectedBhk.value == null &&
+                  search.selectedFurnishing.value == null &&
+                  search.selectedBathrooms.value == null
               ? '11 homes'
               : '${listings.length} homes';
 
@@ -36,7 +50,9 @@ class SearchResultsScreen extends StatelessWidget {
                   children: [
                     IconButton(
                       onPressed: () => context.pop(),
-                      icon: const Icon(Icons.chevron_left),
+                      icon: Icon(
+                        isAndroid ? Icons.arrow_back : Icons.chevron_left,
+                      ),
                     ),
                     Expanded(
                       child: Container(
@@ -45,7 +61,9 @@ class SearchResultsScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderRadius: BorderRadius.circular(
+                            isAndroid ? AppRadius.full : AppRadius.md,
+                          ),
                           border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Text(
@@ -58,8 +76,18 @@ class SearchResultsScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(
-                      onTap: search.toggleRentFilter,
-                      child: _iconBtn(Icons.tune),
+                      onTap: () => showSearchFiltersSheet(context),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Icon(Icons.tune,
+                            size: 18, color: AppColors.ink),
+                      ),
                     ),
                   ],
                 ),
@@ -70,16 +98,19 @@ class SearchResultsScreen extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: search.toggleRentFilter,
-                      child: _pill(
-                        search.isRentOnly.value ? 'Rent ×' : 'Buy ×',
-                        selected: true,
+                      child: _filterChip(
+                        '${search.listingTypeFilter.value} ×',
+                        isAndroid: isAndroid,
                       ),
                     ),
                     if (locality != null) ...[
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: search.clearLocalityFilter,
-                        child: _pill('$locality ×', selected: true),
+                        child: _filterChip(
+                          '$locality ×',
+                          isAndroid: isAndroid,
+                        ),
                       ),
                     ],
                   ],
@@ -103,42 +134,57 @@ class SearchResultsScreen extends StatelessWidget {
                       child: _pill(search.sortLabel),
                     ),
                     const SizedBox(width: 8),
-                    _iconBtn(Icons.view_list, filled: true),
-                    const SizedBox(width: 4),
-                    GestureDetector(
-                      onTap: () {
+                    _ViewModeToggle(
+                      isMapSelected: false,
+                      onSelectList: () => search.setMapView(false),
+                      onSelectMap: () {
                         search.setMapView(true);
                         context.push(RoutePaths.searchMap);
                       },
-                      child: _iconBtn(Icons.map_outlined),
                     ),
                   ],
                 ),
               ),
+              if (search.isOffline.value)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: OfflineBanner(onRetry: search.retry),
+                ),
               Expanded(
-                child: listings.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No homes match your current filters.',
-                          style: AppTextStyles.muted14,
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: listings.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (context, i) {
-                          final item = listings[i];
-                          return VerticalListingCard(
-                            listing: item,
-                            onTap: () => context.push(
-                              item.isSale
-                                  ? '/property/sale/${item.id}'
-                                  : '/property/rent/${item.id}',
-                            ),
-                          );
-                        },
-                      ),
+                child: search.hasError.value
+                    ? AppErrorWidget(onRetry: search.retry)
+                    : search.isLoading.value
+                        ? ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                            children: const [AppLoadingIndicator()],
+                          )
+                        : listings.isEmpty
+                            ? AppEmptyState(
+                                icon: Icons.search,
+                                title: 'No results found',
+                                subtitle:
+                                    'Try adjusting your filters or searching a different area.',
+                                actionLabel: 'Clear filters',
+                                onAction: search.clearAllFilters,
+                              )
+                            : ListView.separated(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                itemCount: listings.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (context, i) {
+                                  final item = listings[i];
+                                  return VerticalListingCard(
+                                    listing: item,
+                                    onTap: () => context.push(
+                                      item.isSale
+                                          ? '/property/sale/${item.id}'
+                                          : '/property/rent/${item.id}',
+                                    ),
+                                  );
+                                },
+                              ),
               ),
             ],
           );
@@ -147,36 +193,88 @@ class SearchResultsScreen extends StatelessWidget {
     );
   }
 
-  static Widget _pill(String label, {bool selected = false}) {
+  static Widget _filterChip(String label, {required bool isAndroid}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: selected ? AppColors.ink : AppColors.surface,
+        color: isAndroid ? AppColors.photoFallback : AppColors.ink,
         borderRadius: BorderRadius.circular(AppRadius.full),
-        border: Border.all(color: selected ? AppColors.ink : AppColors.border),
+        border: Border.all(
+          color: isAndroid ? const Color(0xFF9DB2C8) : AppColors.ink,
+        ),
       ),
       child: Text(
         label,
         style: AppTextStyles.medium14.copyWith(
-          color: selected ? AppColors.surface : AppColors.ink,
+          color: isAndroid ? AppColors.ink : AppColors.surface,
         ),
       ),
     );
   }
 
-  static Widget _iconBtn(IconData icon, {bool filled = false}) {
+  static Widget _pill(String label) {
     return Container(
-      width: 36,
-      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: filled ? AppColors.ink : AppColors.surface,
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(label, style: AppTextStyles.medium14),
+    );
+  }
+}
+
+class _ViewModeToggle extends StatelessWidget {
+  const _ViewModeToggle({
+    required this.isMapSelected,
+    required this.onSelectList,
+    required this.onSelectMap,
+  });
+
+  final bool isMapSelected;
+  final VoidCallback onSelectList;
+  final VoidCallback onSelectMap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: AppColors.border),
       ),
-      child: Icon(
-        icon,
-        size: 18,
-        color: filled ? AppColors.surface : AppColors.ink,
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: onSelectList,
+            child: Container(
+              width: 36,
+              height: 34,
+              color: !isMapSelected ? AppColors.ink : AppColors.surface,
+              child: Icon(
+                Icons.view_list,
+                size: 18,
+                color: !isMapSelected ? AppColors.surface : AppColors.ink,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: onSelectMap,
+            child: Container(
+              width: 36,
+              height: 34,
+              color: isMapSelected ? AppColors.ink : AppColors.surface,
+              child: Icon(
+                Icons.map_outlined,
+                size: 18,
+                color: isMapSelected ? AppColors.surface : AppColors.ink,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,12 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 
 class OtpInputField extends StatefulWidget {
-  const OtpInputField({super.key, required this.onChanged});
+  const OtpInputField({
+    super.key,
+    required this.onChanged,
+    this.hasError = false,
+  });
 
   final ValueChanged<String> onChanged;
+  final bool hasError;
 
   @override
   State<OtpInputField> createState() => _OtpInputFieldState();
@@ -77,15 +82,19 @@ class _OtpInputFieldState extends State<OtpInputField> {
                     contentPadding: EdgeInsets.zero,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.focusBorder,
+                      borderSide: BorderSide(
+                        color: widget.hasError
+                            ? AppColors.error
+                            : AppColors.focusBorder,
                         width: 2,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: const BorderSide(
-                        color: AppColors.focusBorder,
+                      borderSide: BorderSide(
+                        color: widget.hasError
+                            ? AppColors.error
+                            : AppColors.focusBorder,
                         width: 2,
                       ),
                     ),

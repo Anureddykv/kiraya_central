@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 
@@ -50,6 +51,10 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
               controller: _controller,
               onChanged: widget.onChanged,
               keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
               style: AppTextStyles.body14.copyWith(color: AppColors.muted),
               decoration: InputDecoration(
                 filled: true,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
@@ -32,9 +32,8 @@ class ReviewAndPublishScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.photoFallback,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
@@ -59,17 +58,25 @@ class ReviewAndPublishScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.photoFallback,
+                color: AppColors.ink,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Pricing', style: AppTextStyles.body14),
+                  Text(
+                    'Pricing',
+                    style: AppTextStyles.medium14.copyWith(
+                      color: AppColors.surface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'First listing free · Additional listings ₹250 each',
-                    style: AppTextStyles.muted14,
+                    style: AppTextStyles.caption.copyWith(
+                      color: const Color(0xCCFFFFFF),
+                    ),
                   ),
                 ],
               ),

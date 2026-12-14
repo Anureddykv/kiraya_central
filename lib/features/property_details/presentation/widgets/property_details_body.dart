@@ -1,23 +1,224 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/constants/app_assets.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
+import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
-class PropertyDetailsBody extends StatelessWidget {
+class PropertyDetailsBody extends StatefulWidget {
   const PropertyDetailsBody({super.key, required this.listing});
 
   final DemoListing listing;
 
   @override
+  State<PropertyDetailsBody> createState() => _PropertyDetailsBodyState();
+}
+
+class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
+  late final PageController _pageController;
+
+  static const _extraSaleAmenities = [
+    'Power Backup',
+    '24x7 Security',
+    'Lift',
+    'Water Supply',
+    'Intercom',
+    'Visitor Parking',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  List<String> _galleryImages(DemoListing listing) {
+    if (listing.isSale) return [listing.image];
+    final pool = [
+      listing.image,
+      AppAssets.marredpally,
+      AppAssets.maredpally,
+      AppAssets.marredpally2,
+      AppAssets.madhapur,
+      AppAssets.gachibowli,
+      AppAssets.habsiguda,
+      AppAssets.kondapur,
+    ];
+    return pool;
+  }
+
+  Future<void> _openScheduleVisitSheet(
+    BuildContext context,
+    PropertyDetailsController details,
+    DemoListing listing,
+  ) async {
+    details.resetVisitSelection();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return Obx(() {
+          final selectedDate = details.selectedVisitDate.value;
+          final selectedTime = details.selectedVisitTime.value;
+          final ready = details.canConfirmVisit;
+
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(AppRadius.full),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Text('Schedule a visit', style: AppTextStyles.h2),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close,
+                            size: 20, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  const SizedBox(height: 16),
+                  Text('Choose a date', style: AppTextStyles.medium14),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final d
+                            in PropertyDetailsController.visitDates) ...[
+                          GestureDetector(
+                            onTap: () => details.selectVisitDate(d),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selectedDate == d
+                                    ? AppColors.ink
+                                    : AppColors.surface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                                border: Border.all(
+                                  color: selectedDate == d
+                                      ? AppColors.ink
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: Text(
+                                d,
+                                style: AppTextStyles.body14.copyWith(
+                                  color: selectedDate == d
+                                      ? AppColors.surface
+                                      : AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Choose a time', style: AppTextStyles.medium14),
+                  const SizedBox(height: 10),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 2.5,
+                    children: [
+                      for (final t in PropertyDetailsController.visitTimes)
+                        GestureDetector(
+                          onTap: () => details.selectVisitTime(t),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selectedTime == t
+                                  ? AppColors.ink
+                                  : AppColors.surface,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              border: Border.all(
+                                color: selectedTime == t
+                                    ? AppColors.ink
+                                    : AppColors.border,
+                              ),
+                            ),
+                            child: Text(
+                              t,
+                              style: AppTextStyles.body14.copyWith(
+                                color: selectedTime == t
+                                    ? AppColors.surface
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  AppButton(
+                    label: ready ? 'Confirm visit' : 'Select date and time',
+                    enabled: ready,
+                    onPressed: ready
+                        ? () {
+                            details.scheduleVisit(listing);
+                            Navigator.of(sheetContext).pop();
+                          }
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
     final details = findOrPutController(() => PropertyDetailsController());
     final favorites = findOrPutController(() => FavoritesController());
+    final profile = findOrPutController(() => ProfileController());
+    final images = _galleryImages(listing);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
@@ -26,71 +227,181 @@ class PropertyDetailsBody extends StatelessWidget {
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 288,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(listing.image, fit: BoxFit.cover),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0x99000000), Colors.transparent],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: SafeArea(
-                            bottom: false,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                              child: Row(
-                                children: [
-                                  _circle(Icons.chevron_left, () => context.pop()),
-                                  const Spacer(),
-                                  Obx(() {
-                                    final saved = favorites.isSaved(listing.id);
-                                    return _circle(
-                                      saved
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
-                                      () => favorites.toggleSaved(listing.id),
-                                    );
-                                  }),
-                                  const SizedBox(width: 8),
-                                  _circle(Icons.ios_share, () {}),
-                                ],
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 288,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            PageView.builder(
+                              controller: _pageController,
+                              itemCount: images.length,
+                              onPageChanged: details.setPhotoIndex,
+                              itemBuilder: (_, index) => Image.asset(
+                                images[index],
+                                fit: BoxFit.cover,
                               ),
                             ),
-                          ),
+                            const IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(0x99000000),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              child: SafeArea(
+                                bottom: false,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                                  child: Row(
+                                    children: [
+                                      Obx(
+                                        () => _circle(
+                                          profile.isAndroidPlatform
+                                              ? Icons.arrow_back
+                                              : Icons.chevron_left,
+                                          () => context.pop(),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Obx(() {
+                                        final saved =
+                                            favorites.isSaved(listing.id);
+                                        return _circle(
+                                          saved
+                                              ? Icons.favorite
+                                              : Icons.favorite_border,
+                                          () => favorites
+                                              .toggleSaved(listing.id),
+                                        );
+                                      }),
+                                      const SizedBox(width: 8),
+                                      _circle(Icons.share, () {}),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (!listing.isSale)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 14,
+                                child: Obx(() {
+                                  final active =
+                                      details.currentPhotoIndex.value;
+                                  return Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: List.generate(images.length, (i) {
+                                      return Container(
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 2.5,
+                                        ),
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: i == active
+                                              ? AppColors.surface
+                                              : const Color(0x80FFFFFF),
+                                        ),
+                                      );
+                                    }),
+                                  );
+                                }),
+                              ),
+                            Positioned(
+                              right: 16,
+                              bottom: 16,
+                              child: Obx(() {
+                                final current =
+                                    details.currentPhotoIndex.value + 1;
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xA6000000),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.full),
+                                  ),
+                                  child: Text(
+                                    listing.isSale ? '1/1' : '$current/12',
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.surface,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
                         ),
-                        Positioned(
-                          right: 16,
-                          bottom: 16,
-                          child: Container(
+                      ),
+                      if (!listing.isSale)
+                        Container(
+                          height: 57,
+                          color: AppColors.background,
+                          child: ListView.separated(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                              horizontal: 16,
+                              vertical: 8,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xA6000000),
-                              borderRadius: BorderRadius.circular(AppRadius.full),
-                            ),
-                            child: Text(
-                              listing.isSale ? '1/1' : '1/12',
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.surface,
-                              ),
-                            ),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: images.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, index) {
+                              return Obx(() {
+                                final active =
+                                    details.currentPhotoIndex.value == index;
+                                return GestureDetector(
+                                  onTap: () {
+                                    details.setPhotoIndex(index);
+                                    _pageController.animateToPage(
+                                      index,
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      curve: Curves.easeOut,
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 56,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: active
+                                            ? AppColors.ink
+                                            : Colors.transparent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Image.asset(
+                                      images[index],
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                );
+                              });
+                            },
                           ),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
                 SliverPadding(
@@ -174,42 +485,50 @@ class PropertyDetailsBody extends StatelessWidget {
                       const SizedBox(height: 20),
                       Text('Amenities', style: AppTextStyles.h3),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final a in listing.amenities)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.photoFallback,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.full,
+                      Obx(() {
+                        final expanded = details.showAllAmenities.value;
+                        final visibleAmenities = listing.isSale && expanded
+                            ? [...listing.amenities, ..._extraSaleAmenities]
+                            : listing.amenities;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final a in visibleAmenities)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.photoFallback,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.full,
+                                      ),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    child: Text(a, style: AppTextStyles.caption),
+                                  ),
+                              ],
+                            ),
+                            if (listing.isSale)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: GestureDetector(
+                                  onTap: details.toggleShowAllAmenities,
+                                  child: Text(
+                                    expanded ? 'Show fewer' : 'Show all 12',
+                                    style: AppTextStyles.medium14,
+                                  ),
                                 ),
-                                border: Border.all(color: AppColors.border),
                               ),
-                              child: Text(a, style: AppTextStyles.caption),
-                            ),
-                        ],
-                      ),
-                      if (listing.isSale)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Obx(
-                            () => GestureDetector(
-                              onTap: details.toggleShowAllAmenities,
-                              child: Text(
-                                details.showAllAmenities.value
-                                    ? 'Show fewer'
-                                    : 'Show all 12',
-                                style: AppTextStyles.medium14,
-                              ),
-                            ),
-                          ),
-                        ),
+                          ],
+                        );
+                      }),
                       const SizedBox(height: 20),
                       Text('Location', style: AppTextStyles.h3),
                       const SizedBox(height: 8),
@@ -258,7 +577,8 @@ class PropertyDetailsBody extends StatelessWidget {
                                   'Listed by Kiraya Central',
                                   style: AppTextStyles.body14,
                                 ),
-                                Text('Verified agent', style: AppTextStyles.caption),
+                                Text('Verified agent',
+                                    style: AppTextStyles.caption),
                               ],
                             ),
                           ],
@@ -271,13 +591,15 @@ class PropertyDetailsBody extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            decoration: const BoxDecoration(
-              color: AppColors.background,
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: Row(
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(
+                color: AppColors.background,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
               children: [
                 Expanded(
                   flex: 4,
@@ -319,11 +641,13 @@ class PropertyDetailsBody extends StatelessWidget {
                         color: AppColors.surface,
                       ),
                       height: 48,
-                      onPressed: () => details.scheduleVisit(listing),
+                      onPressed: () =>
+                          _openScheduleVisitSheet(context, details, listing),
                     );
                   }),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

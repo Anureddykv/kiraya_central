@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
@@ -63,6 +63,7 @@ class PropertyTypeAndBasicsScreen extends StatelessWidget {
                 ])
                   SelectChip(
                     label: t,
+                    isPill: true,
                     selected: draft.propertyType == t,
                     onTap: () => controller.setPropertyType(t),
                   ),

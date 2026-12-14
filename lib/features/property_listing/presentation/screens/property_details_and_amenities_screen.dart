@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
@@ -71,6 +71,7 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
                 for (final a in amenities)
                   SelectChip(
                     label: a,
+                    isPill: true,
                     selected: draft.amenities.contains(a),
                     onTap: () => controller.toggleAmenity(a),
                   ),

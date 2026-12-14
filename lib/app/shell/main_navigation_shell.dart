@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/shell/bottom_navigation_controller.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
@@ -16,6 +16,7 @@ class MainNavigationShell extends StatelessWidget {
     final tabs = BottomNavigationController.tabs;
     return Scaffold(
       body: navigationShell,
+      floatingActionButton: const PlatformPostFab(),
       bottomNavigationBar: AppBottomNavigation(
         current: tabs[navigationShell.currentIndex],
         onSelected: (tab) {

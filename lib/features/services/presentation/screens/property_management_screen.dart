@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
@@ -20,12 +21,23 @@ class PropertyManagementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = findOrPutController(() => ServicesController());
+    final profile = findOrPutController(() => ProfileController());
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.chevron_left),
+        backgroundColor: AppColors.surface,
+        shape: const Border(bottom: BorderSide(color: AppColors.border)),
+        leading: Obx(
+          () => IconButton(
+            onPressed: () => context.pop(),
+            icon: Icon(
+              profile.isAndroidPlatform
+                  ? Icons.arrow_back
+                  : Icons.chevron_left,
+              color: AppColors.muted,
+            ),
+          ),
         ),
         title: Obx(
           () => Text(services.selectedServiceTitle.value, style: AppTextStyles.h3),
@@ -46,7 +58,7 @@ class PropertyManagementScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Hand over the whole tenancy — finding the tenant, collecting rent and looking after the property.',
+                  'Hand over the whole tenancy — finding the tenant, the paperwork, the rent, the repairs and the move-out.',
                   style: AppTextStyles.muted14.copyWith(height: 22 / 14),
                 ),
                 const SizedBox(height: 24),
@@ -74,19 +86,28 @@ class PropertyManagementScreen extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Obx(() {
-              final title = services.selectedServiceTitle.value;
-              final requested = services.hasRequestedCallback(title);
-              return AppButton(
-                label: requested ? 'Callback requested' : 'Request a callback',
-                enabled: !requested,
-                onPressed: requested
-                    ? null
-                    : () => services.requestCallback(title),
-              );
-            }),
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Obx(() {
+                  final title = services.selectedServiceTitle.value;
+                  final requested = services.hasRequestedCallback(title);
+                  return AppButton(
+                    label:
+                        requested ? 'Callback requested' : 'Request a callback',
+                    enabled: !requested,
+                    onPressed:
+                        requested ? null : () => services.requestCallback(title),
+                  );
+                }),
+              ),
+            ),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 class UserListingItem {
@@ -25,9 +26,15 @@ class VisitRequestItem {
 }
 
 class ProfileController extends GetxController {
+  static String detectDefaultPlatform() =>
+      defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+
   final notificationsEnabled = true.obs;
   final language = 'English'.obs;
-  final prototypePlatform = 'ios'.obs;
+  final prototypePlatform = detectDefaultPlatform().obs;
+
+  bool get isAndroidPlatform => prototypePlatform.value == 'android';
+  bool get isIosPlatform => prototypePlatform.value == 'ios';
 
   final myListings = <UserListingItem>[
     const UserListingItem(title: '3 BHK, Kondapur', status: 'Live'),

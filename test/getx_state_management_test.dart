@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kiraya_central/app/app.dart';
 import 'package:kiraya_central/app/bindings/app_bindings.dart';
+import 'package:kiraya_central/app/router/app_router.dart';
+import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/shell/bottom_navigation_controller.dart';
 import 'package:kiraya_central/app/theme/app_theme.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
@@ -14,9 +17,13 @@ import 'package:kiraya_central/features/home/presentation/controllers/home_contr
 import 'package:kiraya_central/features/home/presentation/screens/home_screen.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/screens/guest_profile_screen.dart';
+import 'package:kiraya_central/features/profile/presentation/screens/user_profile_screen.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
+import 'package:kiraya_central/features/property_listing/presentation/screens/property_location_screen.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
+import 'package:kiraya_central/features/search/presentation/screens/search_results_screen.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/features/splash/presentation/controllers/splash_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
@@ -60,6 +67,10 @@ void main() {
 
     auth.setRole(UserRole.owner);
     auth.setFullName('Ananya');
+    auth.setOtpCode('999999');
+    expect(auth.verifyOtp(), isFalse);
+    expect(auth.errorMessage.value, 'Incorrect code. Try again.');
+
     auth.setOtpCode('123456');
     expect(auth.isOtpReady, isTrue);
     expect(auth.verifyOtp(), isTrue);
@@ -93,7 +104,7 @@ void main() {
 
   test('PropertySearchController filters, sorts, and manages recent searches', () {
     final search = Get.find<PropertySearchController>();
-    expect(search.results.length, 5);
+    expect(search.results.length, 10);
 
     search.selectLocality('Kondapur');
     expect(search.results.length, 1);
@@ -178,6 +189,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 listings saved'), findsOneWidget);
+
+    favorites.toggleSaved('2');
+    favorites.toggleSaved('3');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No saved listings'), findsOneWidget);
+    expect(find.text('Browse listings'), findsOneWidget);
   });
 
   testWidgets('PhoneVerificationScreen enables Verify button on 6-digit OTP',
@@ -214,15 +232,58 @@ void main() {
     await tester.pumpAndSettle();
 
     final profile = Get.find<ProfileController>();
-    expect(profile.prototypePlatform.value, 'ios');
-
-    await tester.tap(find.text('android'));
-    await tester.pumpAndSettle();
     expect(profile.prototypePlatform.value, 'android');
+
+    await tester.tap(find.text('IOS'));
+    await tester.pumpAndSettle();
+    expect(profile.prototypePlatform.value, 'ios');
 
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(profile.notificationsEnabled.value, isFalse);
+  });
+
+  testWidgets('PropertyLocationScreen shows validation error when locality is empty',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const PropertyLocationScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Locality is required to continue'), findsOneWidget);
+  });
+
+  testWidgets('PropertyDetailsBody opens Schedule a visit sheet and confirms visit',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: PropertyDetailsBody(listing: demoListings.first),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Schedule'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Schedule a visit'), findsOneWidget);
+    expect(find.text('Select date and time'), findsOneWidget);
+
+    await tester.tap(find.text('Mon 9'));
+    await tester.tap(find.text('11:00 AM'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm visit'), findsOneWidget);
+    await tester.tap(find.text('Confirm visit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Requested'), findsOneWidget);
   });
 
   testWidgets('AppBottomNavigation updates BottomNavigationController tab',
@@ -247,5 +308,96 @@ void main() {
 
     expect(nav.currentTab.value, AppTab.saved);
     expect(nav.currentIndex.value, 2);
+  });
+
+  testWidgets('PhoneVerificationScreen shows red inline error for wrong OTP',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const PhoneVerificationScreen(),
+      ),
+    );
+    await tester.pump();
+
+    final fields = find.byType(TextField);
+    for (var i = 0; i < 6; i++) {
+      await tester.enterText(fields.at(i), '9');
+    }
+    await tester.pump();
+
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Incorrect code. Try again.'), findsOneWidget);
+  });
+
+  testWidgets('SearchResultsScreen opens Filters sheet and shows empty results state',
+      (tester) async {
+    final search = Get.find<PropertySearchController>();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const SearchResultsScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('11 homes'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    expect(find.text('Filters'), findsOneWidget);
+    expect(find.text('Listing type'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    search.updateQuery('nonexistent-locality-xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('No results found'), findsOneWidget);
+
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('11 homes'), findsOneWidget);
+  });
+
+  testWidgets('UserProfileScreen opens Log out confirmation dialog',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const UserProfileScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log out?'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsNothing);
+  });
+
+  testWidgets('GoRouter navigates across bottom tabs cleanly', (tester) async {
+    appRouter.go(RoutePaths.home);
+    await tester.pumpWidget(const KirayaCentralApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Find your home'), findsOneWidget);
+
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 listings saved'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('My listings'), findsOneWidget);
   });
 }

@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
+import 'package:kiraya_central/shared/widgets/app_empty_state.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class SavedPropertiesScreen extends StatelessWidget {
@@ -18,12 +21,38 @@ class SavedPropertiesScreen extends StatelessWidget {
       body: SafeArea(
         child: Obx(() {
           final saved = favorites.savedListings;
+          if (saved.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.saved,
+                    style: AppTextStyles.display
+                        .copyWith(fontSize: 24, height: 36 / 24),
+                  ),
+                  Expanded(
+                    child: AppEmptyState(
+                      icon: Icons.favorite_border,
+                      title: AppStrings.noSavedListings,
+                      subtitle: AppStrings.savedListingsSubtitle,
+                      actionLabel: AppStrings.browseListings,
+                      onAction: () => context.go(RoutePaths.home),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
             children: [
               Text(
-                'Saved',
-                style: AppTextStyles.display.copyWith(fontSize: 24, height: 36 / 24),
+                AppStrings.saved,
+                style:
+                    AppTextStyles.display.copyWith(fontSize: 24, height: 36 / 24),
               ),
               const SizedBox(height: 16),
               Text(
@@ -31,29 +60,18 @@ class SavedPropertiesScreen extends StatelessWidget {
                 style: AppTextStyles.muted14,
               ),
               const SizedBox(height: 12),
-              if (saved.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Center(
-                    child: Text(
-                      'No saved listings yet.',
-                      style: AppTextStyles.muted14,
-                    ),
+              for (final item in saved) ...[
+                CompactListingRow(
+                  listing: item,
+                  filledHeart: true,
+                  onTap: () => context.push(
+                    item.isSale
+                        ? '/property/sale/${item.id}'
+                        : '/property/rent/${item.id}',
                   ),
-                )
-              else
-                for (final item in saved) ...[
-                  CompactListingRow(
-                    listing: item,
-                    filledHeart: true,
-                    onTap: () => context.push(
-                      item.isSale
-                          ? '/property/sale/${item.id}'
-                          : '/property/rent/${item.id}',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                ),
+                const SizedBox(height: 12),
+              ],
             ],
           );
         }),

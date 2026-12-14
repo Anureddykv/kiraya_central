@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
@@ -10,38 +12,38 @@ import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key});
 
-  static const items = [
+  static final items = [
     (
-      'Property management',
-      'Hand over the whole tenancy — finding the tenant, collecting rent and looking after the property.',
+      AppStrings.propertyManagement,
+      AppStrings.propertyManagementDesc,
     ),
     (
-      'Tenant finding',
-      'We list, photograph and show the property, and bring qualified tenants to you.',
+      AppStrings.tenantFinding,
+      AppStrings.tenantFindingDesc,
     ),
     (
-      'Tenant verification',
-      'Identity, employment and previous-landlord checks before you hand over the keys.',
+      AppStrings.tenantVerification,
+      AppStrings.tenantVerificationDesc,
     ),
     (
-      'Rental agreements',
-      'Drafted, stamped and registered correctly, with the clauses you need.',
+      AppStrings.rentalAgreementsTitle,
+      AppStrings.rentalAgreementsDesc,
     ),
     (
-      'Rent collection',
-      'Rent chased and collected on schedule, with follow-up when it is late.',
+      AppStrings.rentCollection,
+      AppStrings.rentCollectionDesc,
     ),
     (
-      'Maintenance',
-      'Plumbing, electrical and appliance repairs arranged with trusted vendors.',
+      AppStrings.maintenance,
+      AppStrings.maintenanceDesc,
     ),
     (
-      'Inspections',
-      'Scheduled visits with a written, photographed report of the property.',
+      AppStrings.inspections,
+      AppStrings.inspectionsDesc,
     ),
     (
-      'NRI property management',
-      'Remote management services for owners living abroad.',
+      AppStrings.nriPropertyManagement,
+      AppStrings.nriPropertyManagementDesc,
     ),
   ];
 
@@ -50,12 +52,13 @@ class ServicesScreen extends StatelessWidget {
     final services = findOrPutController(() => ServicesController());
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: const PlatformPostFab(),
       bottomNavigationBar: const AppBottomNavigation(current: AppTab.home),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
           children: [
-            Text('Services', style: AppTextStyles.display.copyWith(fontSize: 24)),
+            Text(AppStrings.ourServices, style: AppTextStyles.display.copyWith(fontSize: 24)),
             const SizedBox(height: 16),
             for (final item in items) ...[
               _ServiceTile(
@@ -93,7 +96,7 @@ class _ServiceTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppStrings.home == AppStrings.home ? AppColors.surface : AppColors.surface, // dummy reference to ensure AppColors
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),

@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
@@ -26,82 +28,108 @@ class ListingWizardScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final profile = findOrPutController(() => ProfileController());
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Row(
-                          children: List.generate(6, (i) {
-                            return Expanded(
-                              child: Container(
-                                height: 4,
-                                margin: EdgeInsets.only(right: i == 5 ? 0 : 4),
-                                decoration: BoxDecoration(
-                                  color: i < step
-                                      ? AppColors.ink
-                                      : AppColors.border,
-                                  borderRadius: BorderRadius.circular(99),
+      body: Column(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 10),
+                child: Row(
+                  children: [
+                    Obx(() {
+                      final isAndroid = profile.isAndroidPlatform;
+                      final icon = step == 1
+                          ? Icons.close
+                          : (isAndroid
+                              ? Icons.arrow_back
+                              : Icons.chevron_left);
+                      return IconButton(
+                        onPressed: () => context.pop(),
+                        icon: Icon(icon, color: AppColors.ink),
+                      );
+                    }),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Row(
+                            children: List.generate(6, (i) {
+                              return Expanded(
+                                child: Container(
+                                  height: 4,
+                                  margin:
+                                      EdgeInsets.only(right: i == 5 ? 0 : 4),
+                                  decoration: BoxDecoration(
+                                    color: i < step
+                                        ? AppColors.ink
+                                        : AppColors.border,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
                                 ),
-                              ),
-                            );
-                          }),
-                        ),
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Step $step of 6 · $stepLabel',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption,
+                              );
+                            }),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Step $step of 6 · $stepLabel',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      final listingController = findOrPutController(
-                        () => PropertyListingController(),
-                      );
-                      listingController.saveDraft();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Draft saved')),
-                      );
-                    },
-                    child: Text('Save draft', style: AppTextStyles.medium14),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: () {
+                        final listingController = findOrPutController(
+                          () => PropertyListingController(),
+                        );
+                        listingController.saveDraft();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Draft saved')),
+                        );
+                      },
+                      child: Text('Save draft', style: AppTextStyles.muted14),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                children: [
-                  Text(title, style: AppTextStyles.h2),
-                  const SizedBox(height: 20),
-                  child,
-                ],
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+              children: [
+                Text(title, style: AppTextStyles.h2),
+                const SizedBox(height: 20),
+                child,
+              ],
+            ),
+          ),
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: AppButton(label: continueLabel, onPressed: onContinue),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              child: AppButton(label: continueLabel, onPressed: onContinue),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -113,21 +141,27 @@ class SelectChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.isPill = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool isPill;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: isPill ? 16 : 10,
+          vertical: isPill ? 10 : 12,
+        ),
         decoration: BoxDecoration(
           color: selected ? AppColors.ink : AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius:
+              BorderRadius.circular(isPill ? AppRadius.full : AppRadius.md),
           border: Border.all(
             color: selected ? AppColors.ink : AppColors.border,
           ),
@@ -141,7 +175,7 @@ class SelectChip extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               style: AppTextStyles.medium14.copyWith(
-                color: selected ? AppColors.surface : AppColors.ink,
+                color: selected ? AppColors.surface : AppColors.muted,
               ),
             ),
           ),

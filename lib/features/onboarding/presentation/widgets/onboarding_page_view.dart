@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
@@ -30,6 +30,22 @@ class OnboardingLayout extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
+          Container(
+            color: AppColors.surface,
+            child: SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: TextButton(
+                    onPressed: () => context.go(RoutePaths.login),
+                    child: Text('Skip', style: AppTextStyles.muted14),
+                  ),
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: Stack(
               fit: StackFit.expand,
@@ -40,36 +56,31 @@ class OnboardingLayout extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0xF2F5F6F8)],
-                      stops: [0.45, 1],
-                    ),
-                  ),
-                ),
-                SafeArea(
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: TextButton(
-                      onPressed: () => context.go(RoutePaths.login),
-                      child: Text('Skip', style: AppTextStyles.muted14),
+                      colors: [Colors.transparent, Color(0xFFF5F6F8)],
+                      stops: [0.48, 1],
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OnboardingIndicator(index: index),
-                const SizedBox(height: 24),
-                Text(title, style: AppTextStyles.h1),
-                const SizedBox(height: 8),
-                Text(body, style: AppTextStyles.body),
-                const SizedBox(height: 32),
-                AppButton(label: cta, onPressed: onNext),
-              ],
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OnboardingIndicator(index: index),
+                  const SizedBox(height: 16),
+                  Text(title, style: AppTextStyles.h1),
+                  const SizedBox(height: 8),
+                  Text(body, style: AppTextStyles.body),
+                  const SizedBox(height: 24),
+                  AppButton(label: cta, onPressed: onNext),
+                ],
+              ),
             ),
           ),
         ],

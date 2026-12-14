@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -113,7 +113,7 @@ void main() {
       expect(find.text('WhatsApp'), findsOneWidget);
       expect(find.text('Schedule'), findsOneWidget);
 
-      final backTop = tester.getTopLeft(find.byIcon(Icons.chevron_left)).dy;
+      final backTop = tester.getTopLeft(find.byType(IconButton).first).dy;
       expect(backTop, lessThan(60));
     });
 

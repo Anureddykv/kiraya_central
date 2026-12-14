@@ -78,6 +78,10 @@ class AuthController extends GetxController {
       errorMessage.value = 'Enter the 6-digit verification code';
       return false;
     }
+    if (otpCode.value != '123456') {
+      errorMessage.value = 'Incorrect code. Try again.';
+      return false;
+    }
     errorMessage.value = null;
     isLoggedIn.value = true;
     final resolvedName =

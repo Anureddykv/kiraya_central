@@ -8,6 +8,7 @@ class PropertyListingController extends GetxController {
   final currentStep = 1.obs;
   final isSubmitting = false.obs;
   final savedDrafts = <PropertyDraft>[].obs;
+  final validationError = RxnString();
 
   void setStep(int step) {
     currentStep.value = step.clamp(1, 6);
@@ -31,6 +32,22 @@ class PropertyListingController extends GetxController {
 
   void setLocality(String value) {
     draft.value = draft.value.copyWith(locality: value);
+    if (value.trim().isNotEmpty) {
+      validationError.value = null;
+    }
+  }
+
+  bool validateLocationStep() {
+    if (draft.value.locality.trim().isEmpty) {
+      validationError.value = 'Locality is required to continue';
+      return false;
+    }
+    validationError.value = null;
+    return true;
+  }
+
+  void clearValidationError() {
+    validationError.value = null;
   }
 
   void setMonthlyRent(String value) {
