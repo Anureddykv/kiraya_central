@@ -99,8 +99,8 @@ class PhoneVerificationScreen extends StatelessWidget {
                   label: AppStrings.verify,
                   enabled: auth.isOtpReady,
                   onPressed: auth.isOtpReady
-                      ? () {
-                          if (auth.verifyOtp()) {
+                      ? () async {
+                          if (await auth.verifyOtp()) {
                             context.go(RoutePaths.home);
                           }
                         }

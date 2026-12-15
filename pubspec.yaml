@@ -39,6 +39,7 @@ dependencies:
   go_router: ^18.2.0
   google_fonts: ^9.0.0
   get: ^4.7.3
+  dio: ^5.4.0
 
 dev_dependencies:
   flutter_test:
@@ -108,14 +109,3 @@ flutter_launcher_icons:
     image_path: "assets/brand/logo_centered.png"
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/brand/logo_centered.png"
-
-flutter_native_splash:
-  color: "#FFFFFF"
-  image: "assets/brand/logo_centered.png"
-  android: true
-  ios: true
-  web: false
-  android_12:
-    color: "#FFFFFF"
-    image: "assets/brand/logo_centered.png"
-    icon_background_color: "#FFFFFF"

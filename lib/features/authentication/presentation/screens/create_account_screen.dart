@@ -92,18 +92,7 @@ class CreateAccountScreen extends StatelessWidget {
                       onChanged: auth.setPhoneNumber,
                     ),
                     const SizedBox(height: 20),
-                    Text.rich(
-                      TextSpan(
-                        text: AppStrings.email,
-                        style: AppTextStyles.medium14,
-                        children: [
-                          TextSpan(
-                            text: AppStrings.emailOptional,
-                            style: AppTextStyles.muted14,
-                          ),
-                        ],
-                      ),
-                    ),
+                    Text(AppStrings.email, style: AppTextStyles.medium14),
                     const SizedBox(height: 8),
                     AppTextField(
                       hint: AppStrings.emailHint,
@@ -122,9 +111,10 @@ class CreateAccountScreen extends StatelessWidget {
               ),
               child: AppButton(
                 label: AppStrings.createAccount,
-                onPressed: () {
+                onPressed: () async {
                   final name = auth.fullName.value.trim();
                   final phone = auth.phoneNumber.value.trim().replaceAll(RegExp(r'\D'), '');
+                  final emailVal = auth.email.value.trim();
                   if (name.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(AppStrings.pleaseEnterFullName)),
@@ -137,8 +127,16 @@ class CreateAccountScreen extends StatelessWidget {
                     );
                     return;
                   }
-                  auth.prepareSignUp();
-                  context.go(RoutePaths.verifyPhone);
+                  if (emailVal.isEmpty || !emailVal.contains('@')) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please enter a valid email address')),
+                    );
+                    return;
+                  }
+                  await auth.registerAccount();
+                  if (context.mounted) {
+                    context.go(RoutePaths.verifyPhone);
+                  }
                 },
               ),
             ),

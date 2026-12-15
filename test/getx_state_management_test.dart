@@ -56,24 +56,24 @@ void main() {
     expect(Get.find<ServicesController>(), isNotNull);
   });
 
-  test('AuthController handles phone masking, OTP validation, and logout', () {
+  test('AuthController handles phone masking, OTP validation, and logout', () async {
     final auth = Get.find<AuthController>();
     auth.setPhoneNumber('91234 56789');
     expect(auth.maskedPhone, '+91 ·· ····· 6789');
 
     expect(auth.isOtpReady, isFalse);
-    expect(auth.verifyOtp(), isFalse);
+    expect(await auth.verifyOtp(), isFalse);
     expect(auth.errorMessage.value, isNotNull);
 
     auth.setRole(UserRole.owner);
     auth.setFullName('Ananya');
     auth.setOtpCode('999999');
-    expect(auth.verifyOtp(), isFalse);
+    expect(await auth.verifyOtp(), isFalse);
     expect(auth.errorMessage.value, 'Incorrect code. Try again.');
 
     auth.setOtpCode('123456');
     expect(auth.isOtpReady, isTrue);
-    expect(auth.verifyOtp(), isTrue);
+    expect(await auth.verifyOtp(), isTrue);
     expect(auth.isLoggedIn.value, isTrue);
     expect(auth.currentUser.value?.name, 'Ananya');
     expect(auth.currentUser.value?.role, UserRole.owner);

@@ -46,6 +46,34 @@ class DemoListing {
   final List<String> amenities;
 
   String get locationLine => '$locality, $city';
+
+  factory DemoListing.fromJson(Map<String, dynamic> json) {
+    return DemoListing(
+      id: json['id']?.toString() ?? '1',
+      title: json['title'] ?? '',
+      locality: json['locality'] ?? '',
+      city: json['city'] ?? 'Hyderabad',
+      priceLabel: json['priceLabel'] ?? json['price'] ?? '₹30,000/month',
+      meta: json['meta'] ?? '3 BHK · 1,500 sq ft',
+      image: json['image'] ?? AppAssets.kondapur,
+      badge: json['badge'] ?? (json['isSale'] == true ? 'For sale' : 'For rent'),
+      isSale: json['isSale'] ?? false,
+      baths: json['baths'] ?? '3',
+      sqft: json['sqft'] ?? '1,500',
+      furnishing: json['furnishing'] ?? 'Semi',
+      yearBuilt: json['yearBuilt'] ?? '2020',
+      parking: json['parking'] ?? '1 space(s)',
+      description: json['description'] ?? 'Located in Kondapur on the high-tension road area.',
+      amenities: json['amenities'] != null ? List<String>.from(json['amenities']) : const [
+        'Ceiling Fan',
+        'Car Parking',
+        'Lift',
+        'Security',
+        'Power Backup',
+        'Water Supply',
+      ],
+    );
+  }
 }
 
 const demoListings = [

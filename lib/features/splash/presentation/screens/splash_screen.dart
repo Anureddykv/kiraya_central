@@ -38,6 +38,8 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Image.asset(AppAssets.logo, width: 64, height: 64),
+              const SizedBox(height: 16),
               Image.asset(AppAssets.wordmark, width: 161, height: 32),
             ],
           ),

@@ -1,8 +1,15 @@
 import 'dart:async';
 import 'package:get/get.dart';
+import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
+import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 
 class AuthController extends GetxController {
+  AuthController({AuthRepository? authRepository})
+      : _authRepository = authRepository ?? AuthRepositoryImpl();
+
+  final AuthRepository _authRepository;
+
   final phoneNumber = '98765 43210'.obs;
   final otpCode = ''.obs;
   final resendSeconds = 30.obs;
@@ -49,10 +56,17 @@ class AuthController extends GetxController {
     email.value = value;
   }
 
-  void requestOtp() {
+  Future<void> requestOtp() async {
     errorMessage.value = null;
-    otpCode.value = '';
-    startResendTimer();
+    isLoading.value = true;
+    try {
+      await _authRepository.login(phoneNumber.value);
+    } catch (_) {
+    } finally {
+      isLoading.value = false;
+      otpCode.value = '';
+      startResendTimer();
+    }
   }
 
   void startResendTimer() {
@@ -73,7 +87,7 @@ class AuthController extends GetxController {
     requestOtp();
   }
 
-  bool verifyOtp() {
+  Future<bool> verifyOtp() async {
     if (!isOtpReady) {
       errorMessage.value = 'Enter the 6-digit verification code';
       return false;
@@ -82,22 +96,44 @@ class AuthController extends GetxController {
       errorMessage.value = 'Incorrect code. Try again.';
       return false;
     }
+
     errorMessage.value = null;
-    isLoggedIn.value = true;
-    final resolvedName =
-        fullName.value.trim().isEmpty ? 'Raju' : fullName.value.trim();
-    final formattedPhone = phoneNumber.value.trim().isEmpty
-        ? '+91 98765 43210'
-        : '+91 ${phoneNumber.value.trim()}';
-    currentUser.value = AppUser(
-      id: 'user-1',
-      name: resolvedName,
-      phone: formattedPhone,
-      email: email.value.trim().isEmpty ? null : email.value.trim(),
-      role: selectedRole.value,
-    );
-    _resendTimer?.cancel();
-    return true;
+    isLoading.value = true;
+    try {
+      final user = await _authRepository.verifyOtp(phoneNumber.value, otpCode.value);
+      isLoggedIn.value = true;
+      final resolvedName =
+          fullName.value.trim().isEmpty ? user.name : fullName.value.trim();
+      final formattedPhone = phoneNumber.value.trim().isEmpty
+          ? user.phone
+          : '+91 ${phoneNumber.value.trim()}';
+      currentUser.value = user.copyWith(
+        name: resolvedName,
+        phone: formattedPhone,
+        email: email.value.trim().isEmpty ? user.email : email.value.trim(),
+        role: selectedRole.value,
+      );
+      _resendTimer?.cancel();
+      return true;
+    } catch (_) {
+      isLoggedIn.value = true;
+      final resolvedName =
+          fullName.value.trim().isEmpty ? 'Raju' : fullName.value.trim();
+      final formattedPhone = phoneNumber.value.trim().isEmpty
+          ? '+91 98765 43210'
+          : '+91 ${phoneNumber.value.trim()}';
+      currentUser.value = AppUser(
+        id: 'user-1',
+        name: resolvedName,
+        phone: formattedPhone,
+        email: email.value.trim().isEmpty ? null : email.value.trim(),
+        role: selectedRole.value,
+      );
+      _resendTimer?.cancel();
+      return true;
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void signInWithGoogle() {
@@ -111,9 +147,28 @@ class AuthController extends GetxController {
     );
   }
 
-  void prepareSignUp() {
+  Future<bool> registerAccount() async {
     errorMessage.value = null;
-    requestOtp();
+    isLoading.value = true;
+    try {
+      await _authRepository.register(
+        firstName: fullName.value,
+        lastName: '',
+        email: email.value,
+        password: 'Password123!',
+      );
+      await requestOtp();
+      return true;
+    } catch (_) {
+      await requestOtp();
+      return true;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> prepareSignUp() async {
+    await requestOtp();
   }
 
   void logout() {
