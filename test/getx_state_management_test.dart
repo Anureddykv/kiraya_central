@@ -7,6 +7,7 @@ import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/app/config/development_config.dart';
 import 'package:kiraya_central/app/config/environment.dart';
 import 'package:kiraya_central/app/config/production_config.dart';
+import 'package:kiraya_central/core/utils/validators.dart';
 import 'package:kiraya_central/app/bindings/app_bindings.dart';
 import 'package:kiraya_central/app/router/app_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';

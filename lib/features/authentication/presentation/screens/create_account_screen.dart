@@ -6,6 +6,7 @@ import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/core/utils/validators.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
@@ -121,7 +122,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     const SizedBox(height: 20),
                     AppTextField(
                       label: 'Password',
-                      hint: 'At least 6 characters',
+                      hint: 'Min 8 chars (letters, numbers & symbols)',
                       initialValue: auth.password.value,
                       obscureText: _obscurePassword,
                       onChanged: auth.setPassword,
@@ -170,8 +171,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     showTopError(context, 'Please enter a valid email address');
                     return;
                   }
-                  if (passVal.length < 6) {
-                    showTopError(context, 'Password must be at least 6 characters');
+                  final passError = Validators.validatePassword(passVal);
+                  if (passError != null) {
+                    showTopError(context, passError);
                     return;
                   }
 

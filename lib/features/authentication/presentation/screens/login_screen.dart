@@ -7,20 +7,29 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/core/utils/validators.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
-import 'package:kiraya_central/features/authentication/presentation/widgets/phone_input_field.dart';
 import 'package:kiraya_central/features/authentication/presentation/widgets/social_login_button.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  bool _obscurePassword = true;
 
   @override
   Widget build(BuildContext context) {
     final auth = findOrPutController(() => AuthController());
     final profile = findOrPutController(() => ProfileController());
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -55,37 +64,79 @@ class LoginScreen extends StatelessWidget {
                       const SizedBox(height: 24),
                       Image.asset(AppAssets.logoDark, width: 40, height: 40),
                       const SizedBox(height: 16),
-                      Text(AppStrings.welcomeBack,
-                          style: AppTextStyles.h1.copyWith(height: 36 / 24)),
+                      Text(
+                        AppStrings.welcomeBack,
+                        style: AppTextStyles.h1.copyWith(height: 36 / 24),
+                      ),
                       const SizedBox(height: 4),
                       Text(
-                        AppStrings.enterPhoneSignIn,
+                        'Sign in with your email and password to continue.',
                         style: AppTextStyles.muted14,
                       ),
-                      const SizedBox(height: 32),
-                      Text(AppStrings.phoneNumberLabel, style: AppTextStyles.medium14),
-                      const SizedBox(height: 8),
-                      PhoneInputField(
-                        initial: auth.phoneNumber.value,
-                        onChanged: auth.setPhoneNumber,
-                        autofocus: true,
+                      const SizedBox(height: 28),
+                      AppTextField(
+                        label: AppStrings.email,
+                        hint: AppStrings.emailHint,
+                        initialValue: auth.email.value,
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: auth.setEmail,
                       ),
                       const SizedBox(height: 16),
-                      AppButton(
-                        label: AppStrings.getOtp,
-                        onPressed: () {
-                          final phone = auth.phoneNumber.value.trim().replaceAll(RegExp(r'\D'), '');
-                          if (phone.length != 10) {
-                            showTopError(context, AppStrings.pleaseEnterValidPhone);
-                            return;
-                          }
-                          auth.requestOtp();
-                          if (context.mounted) {
-                            context.go(RoutePaths.verifyPhone);
-                          }
-                        },
+                      AppTextField(
+                        label: 'Password',
+                        hint: 'Enter your password',
+                        initialValue: auth.password.value,
+                        obscureText: _obscurePassword,
+                        onChanged: auth.setPassword,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
+                      Obx(
+                        () => AppButton(
+                          label: 'Login',
+                          enabled: !auth.isLoading.value,
+                          onPressed: () async {
+                            final emailVal = auth.email.value.trim();
+                            final passVal = auth.password.value.trim();
+
+                            if (!Validators.isValidEmail(emailVal)) {
+                              showTopError(context, 'Please enter a valid email address');
+                              return;
+                            }
+                            if (passVal.isEmpty) {
+                              showTopError(context, 'Please enter your password');
+                              return;
+                            }
+
+                            final success = await auth.loginWithEmail(
+                              emailInput: emailVal,
+                              passwordInput: passVal,
+                            );
+
+                            if (context.mounted) {
+                              if (success) {
+                                context.go(RoutePaths.home);
+                              } else if (auth.errorMessage.value != null) {
+                                showTopError(context, auth.errorMessage.value!);
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       Row(
                         children: [
                           const Expanded(child: Divider(color: AppColors.border)),
@@ -96,7 +147,7 @@ class LoginScreen extends StatelessWidget {
                           const Expanded(child: Divider(color: AppColors.border)),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       SocialLoginButton(
                         label: AppStrings.continueWithGoogle,
                         onPressed: () {
