@@ -45,6 +45,7 @@ class AppConfig {
 
   static const String renderDebugUrl = 'https://kirayacentral.onrender.com';
   static const String productionUrl = 'https://www.kirayacentral.com';
+  static const String googleMapsApiKey = 'AIzaSyCUx1T2kLuXplnrMFyPO6Z2AVr8tX6wB9Q';
 
   String get registerUrl => '$baseUrl/api/register';
   String get mobileApiUrl => '$baseUrl/api/mobile/v1';
