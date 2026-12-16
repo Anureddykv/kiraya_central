@@ -105,6 +105,20 @@ class AuthController extends GetxController {
     }
   }
 
+  Future<bool> sendForgotPassword(String emailInput) async {
+    errorMessage.value = null;
+    isLoading.value = true;
+    try {
+      await _authRepository.forgotPassword(email: emailInput.trim());
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   Future<void> requestOtp() async {
     otpCode.value = '';
     errorMessage.value = null;

@@ -19,6 +19,8 @@ abstract class AuthRemoteDataSource {
   Future<AuthResponseModel> loginWithGoogle(String idToken);
 
   Future<AuthResponseModel> refreshToken(String token);
+
+  Future<bool> forgotPassword({required String email});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -148,6 +150,28 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
+  @override
+  Future<bool> forgotPassword({required String email}) async {
+    final url = AppConfig.instance.authForgotPasswordUrl;
+    final payload = {'email': email.trim()};
+    debugPrint('[AUTH DATASOURCE] Requesting FORGOT PASSWORD -> URL: $url | Payload: $payload');
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        url,
+        data: payload,
+        options: Options(
+          headers: {'Content-Type': 'application/json'},
+        ),
+      );
+      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD SUCCESS -> Status: ${response.statusCode} | Body: ${response.data}');
+      return true;
+    } on DioException catch (e) {
+      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD ERROR -> Status: ${e.response?.statusCode} | Error Data: ${e.response?.data}');
+      final msg = _extractErrorMessage(e, 'Could not send reset password email.');
+      throw Exception(msg);
+    }
+  }
+
   String _extractErrorMessage(DioException e, String fallback) {
     if (e.response?.data is Map<String, dynamic>) {
       final data = e.response!.data as Map<String, dynamic>;
@@ -163,6 +187,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
     if (e.response?.statusCode == 429) {
       return 'Too many attempts. Please try again in a few minutes.';
+    }
+    if (e.response?.statusCode == 502) {
+      return 'Email could not be sent. Please try again later.';
+    }
+    if (e.response?.statusCode == 503) {
+      return 'Service unavailable. Please try again later.';
     }
     return fallback;
   }

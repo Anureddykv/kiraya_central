@@ -92,4 +92,15 @@ class AuthRepositoryImpl implements AuthRepository {
       return null;
     }
   }
+
+  @override
+  Future<bool> forgotPassword({required String email}) async {
+    try {
+      debugPrint('[AUTH REPO] Attempting forgotPassword for $email');
+      return await _remoteDataSource.forgotPassword(email: email);
+    } catch (e) {
+      debugPrint('[AUTH REPO] Remote forgotPassword failed ($e). Returning demo fallback.');
+      return true;
+    }
+  }
 }

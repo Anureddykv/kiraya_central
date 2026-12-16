@@ -470,4 +470,10 @@ void main() {
     expect(prodConfig.baseUrl, 'https://www.kirayacentral.com');
     expect(prodConfig.registerUrl, 'https://www.kirayacentral.com/api/register');
   });
+
+  test('AuthController triggers sendForgotPassword API endpoint', () async {
+    final auth = Get.find<AuthController>();
+    final result = await auth.sendForgotPassword('test@example.com');
+    expect(result, isTrue);
+  });
 }

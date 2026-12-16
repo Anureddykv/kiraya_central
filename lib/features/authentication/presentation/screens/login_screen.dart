@@ -25,6 +25,81 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
+  Future<void> _openForgotPasswordDialog(
+    BuildContext context,
+    AuthController auth,
+  ) async {
+    final emailController = TextEditingController(text: auth.email.value);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          title: Text('Reset Password', style: AppTextStyles.h2),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter your registered email address to receive a password reset link.',
+                style: AppTextStyles.muted14,
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: emailController,
+                hint: AppStrings.emailHint,
+                keyboardType: TextInputType.emailAddress,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: Text(
+                'Cancel',
+                style: AppTextStyles.medium14.copyWith(color: AppColors.muted),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.ink,
+                foregroundColor: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+              ),
+              onPressed: () async {
+                final emailVal = emailController.text.trim();
+                if (!Validators.isValidEmail(emailVal)) {
+                  showTopError(context, 'Please enter a valid email address');
+                  return;
+                }
+                Navigator.of(dialogCtx).pop();
+                final success = await auth.sendForgotPassword(emailVal);
+                if (context.mounted) {
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Password reset link has been sent to your email.'),
+                        duration: Duration(seconds: 3),
+                      ),
+                    );
+                  } else if (auth.errorMessage.value != null) {
+                    showTopError(context, auth.errorMessage.value!);
+                  }
+                }
+              },
+              child: const Text('Send Reset Link'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = findOrPutController(() => AuthController());
@@ -101,6 +176,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               _obscurePassword = !_obscurePassword;
                             });
                           },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => _openForgotPasswordDialog(context, auth),
+                          child: Text(
+                            'Forgot password?',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
