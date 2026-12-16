@@ -73,6 +73,19 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AuthResponseModel> loginWithGoogle(String idToken) async {
+    try {
+      debugPrint('[AUTH REPO] Attempting loginWithGoogle');
+      final result = await _remoteDataSource.loginWithGoogle(idToken);
+      debugPrint('[AUTH REPO] Remote Google login succeeded. User ID: ${result.user.id}');
+      return result;
+    } catch (e) {
+      debugPrint('[AUTH REPO] Remote Google login failed ($e). Rethrowing exception.');
+      rethrow;
+    }
+  }
+
+  @override
   Future<AuthResponseModel?> refreshToken(String token) async {
     try {
       debugPrint('[AUTH REPO] Refreshing session token...');

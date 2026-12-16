@@ -239,9 +239,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 20),
                       SocialLoginButton(
                         label: AppStrings.continueWithGoogle,
-                        onPressed: () {
-                          auth.signInWithGoogle();
-                          context.go(RoutePaths.home);
+                        onPressed: () async {
+                          final success = await auth.loginWithGoogle();
+                          if (context.mounted) {
+                            if (success) {
+                              context.go(RoutePaths.home);
+                            } else if (auth.errorMessage.value != null) {
+                              showTopError(context, auth.errorMessage.value!);
+                            }
+                          }
                         },
                       ),
                       const Spacer(),

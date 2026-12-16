@@ -200,15 +200,26 @@ class AuthController extends GetxController {
     }
   }
 
-  void signInWithGoogle() {
+  Future<bool> loginWithGoogle([String? idToken]) async {
     errorMessage.value = null;
-    isLoggedIn.value = true;
-    currentUser.value = const AppUser(
-      id: 'user-1',
-      name: 'Raju',
-      phone: '+91 98765 43210',
-      role: UserRole.tenantOrBuyer,
-    );
+    isLoading.value = true;
+    final token = idToken ?? 'google-demo-id-token-12345';
+    try {
+      final res = await _authRepository.loginWithGoogle(token);
+      authToken.value = res.token;
+      isLoggedIn.value = true;
+      currentUser.value = res.user.toEntity(role: selectedRole.value);
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void signInWithGoogle() {
+    loginWithGoogle();
   }
 
   Future<bool> registerAccount() async {

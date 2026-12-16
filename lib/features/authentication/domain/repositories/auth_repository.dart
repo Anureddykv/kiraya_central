@@ -17,6 +17,8 @@ abstract class AuthRepository {
     required String password,
   });
 
+  Future<AuthResponseModel> loginWithGoogle(String idToken);
+
   Future<AuthResponseModel?> refreshToken(String token);
 
   Future<bool> forgotPassword({required String email});
