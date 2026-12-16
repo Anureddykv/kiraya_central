@@ -48,26 +48,43 @@ class DemoListing {
 
   String get locationLine => '$locality, $city';
 
+  static String formatPrice(num price, {bool isSale = false}) {
+    if (isSale) {
+      if (price >= 10000000) {
+        final cr = price / 10000000;
+        final formatted = cr % 1 == 0 ? cr.toInt().toString() : cr.toStringAsFixed(1);
+        return '₹$formatted Cr';
+      } else if (price >= 100000) {
+        final l = price / 100000;
+        final formatted = l % 1 == 0 ? l.toInt().toString() : l.toStringAsFixed(1);
+        return '₹$formatted L';
+      }
+    }
+
+    final str = price.toInt().toString();
+    if (str.length <= 3) {
+      return isSale ? '₹$str' : '₹$str/month';
+    }
+    final lastThree = str.substring(str.length - 3);
+    final remaining = str.substring(0, str.length - 3);
+    final formattedRemaining = remaining.replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d{2})+$)'),
+      (m) => '${m[1]},',
+    );
+    final formatted = '$formattedRemaining,$lastThree';
+    return isSale ? '₹$formatted' : '₹$formatted/month';
+  }
+
   factory DemoListing.fromJson(Map<String, dynamic> json) {
     final rawType = json['type']?.toString().toLowerCase() ?? 'rent';
     final isSale = rawType == 'sell' || rawType == 'sale';
 
-    // Format price
+    // Format price with Indian currency rules
     final rawPrice = json['price'];
-    String priceText = '₹30,000/month';
+    String priceText = isSale ? '₹50 L' : '₹30,000/month';
     if (rawPrice != null) {
       final numPrice = num.tryParse(rawPrice.toString()) ?? 0;
-      if (isSale) {
-        if (numPrice >= 10000000) {
-          priceText = '₹${(numPrice / 10000000).toStringAsFixed(2)} Cr';
-        } else if (numPrice >= 100000) {
-          priceText = '₹${(numPrice / 100000).toStringAsFixed(2)} L';
-        } else {
-          priceText = '₹${numPrice.toString()}';
-        }
-      } else {
-        priceText = '₹${numPrice.toString()}/month';
-      }
+      priceText = formatPrice(numPrice, isSale: isSale);
     }
 
     // Format images
