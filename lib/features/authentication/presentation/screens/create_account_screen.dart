@@ -8,19 +8,26 @@ import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
-import 'package:kiraya_central/features/authentication/presentation/widgets/phone_input_field.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
-class CreateAccountScreen extends StatelessWidget {
+class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
+
+  @override
+  State<CreateAccountScreen> createState() => _CreateAccountScreenState();
+}
+
+class _CreateAccountScreenState extends State<CreateAccountScreen> {
+  bool _obscurePassword = true;
 
   @override
   Widget build(BuildContext context) {
     final auth = findOrPutController(() => AuthController());
     final profile = findOrPutController(() => ProfileController());
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -49,7 +56,10 @@ class CreateAccountScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Text(AppStrings.createAccount, style: AppTextStyles.h1.copyWith(height: 36 / 24)),
+                    Text(
+                      AppStrings.createAccount,
+                      style: AppTextStyles.h1.copyWith(height: 36 / 24),
+                    ),
                     const SizedBox(height: 4),
                     Text(AppStrings.joinKirayaCentral, style: AppTextStyles.muted14),
                     const SizedBox(height: 24),
@@ -79,26 +89,56 @@ class CreateAccountScreen extends StatelessWidget {
                       );
                     }),
                     const SizedBox(height: 20),
-                    AppTextField(
-                      label: AppStrings.fullName,
-                      hint: AppStrings.yourName,
-                      initialValue: auth.fullName.value,
-                      onChanged: auth.setFullName,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextField(
+                            label: 'First Name',
+                            hint: 'Asha',
+                            initialValue: auth.firstName.value,
+                            onChanged: auth.setFirstName,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: AppTextField(
+                            label: 'Last Name',
+                            hint: 'Rao',
+                            initialValue: auth.lastName.value,
+                            onChanged: auth.setLastName,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
-                    Text(AppStrings.phoneNumberLabel, style: AppTextStyles.medium14),
-                    const SizedBox(height: 8),
-                    PhoneInputField(
-                      initial: auth.phoneNumber.value,
-                      onChanged: auth.setPhoneNumber,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(AppStrings.email, style: AppTextStyles.medium14),
-                    const SizedBox(height: 8),
                     AppTextField(
+                      label: AppStrings.email,
                       hint: AppStrings.emailHint,
                       initialValue: auth.email.value,
+                      keyboardType: TextInputType.emailAddress,
                       onChanged: auth.setEmail,
+                    ),
+                    const SizedBox(height: 20),
+                    AppTextField(
+                      label: 'Password',
+                      hint: 'At least 6 characters',
+                      initialValue: auth.password.value,
+                      obscureText: _obscurePassword,
+                      onChanged: auth.setPassword,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -113,24 +153,31 @@ class CreateAccountScreen extends StatelessWidget {
               child: AppButton(
                 label: AppStrings.createAccount,
                 onPressed: () async {
-                  final name = auth.fullName.value.trim();
-                  final phone = auth.phoneNumber.value.trim().replaceAll(RegExp(r'\D'), '');
+                  final fName = auth.firstName.value.trim();
+                  final lName = auth.lastName.value.trim();
                   final emailVal = auth.email.value.trim();
-                  if (name.isEmpty) {
-                    showTopError(context, AppStrings.pleaseEnterFullName);
+                  final passVal = auth.password.value.trim();
+
+                  if (fName.isEmpty) {
+                    showTopError(context, 'Please enter your first name');
                     return;
                   }
-                  if (phone.length != 10) {
-                    showTopError(context, AppStrings.pleaseEnterValidPhone);
+                  if (lName.isEmpty) {
+                    showTopError(context, 'Please enter your last name');
                     return;
                   }
                   if (emailVal.isEmpty || !emailVal.contains('@')) {
                     showTopError(context, 'Please enter a valid email address');
                     return;
                   }
-                  await auth.registerAccount();
-                  if (context.mounted) {
-                    context.go(RoutePaths.verifyPhone);
+                  if (passVal.length < 6) {
+                    showTopError(context, 'Password must be at least 6 characters');
+                    return;
+                  }
+
+                  final success = await auth.registerAccount();
+                  if (context.mounted && success) {
+                    context.go(RoutePaths.home);
                   }
                 },
               ),

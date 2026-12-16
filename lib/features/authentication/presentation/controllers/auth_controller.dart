@@ -18,6 +18,8 @@ class AuthController extends GetxController {
   final errorMessage = RxnString();
 
   final selectedRole = UserRole.tenantOrBuyer.obs;
+  final firstName = ''.obs;
+  final lastName = ''.obs;
   final fullName = ''.obs;
   final email = ''.obs;
   final password = ''.obs;
@@ -50,8 +52,24 @@ class AuthController extends GetxController {
     selectedRole.value = role;
   }
 
+  void setFirstName(String value) {
+    firstName.value = value;
+    fullName.value = '${firstName.value} ${lastName.value}'.trim();
+    errorMessage.value = null;
+  }
+
+  void setLastName(String value) {
+    lastName.value = value;
+    fullName.value = '${firstName.value} ${lastName.value}'.trim();
+    errorMessage.value = null;
+  }
+
   void setFullName(String value) {
     fullName.value = value;
+    final parts = value.trim().split(' ');
+    firstName.value = parts.first;
+    lastName.value = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    errorMessage.value = null;
   }
 
   void setEmail(String value) {
@@ -183,21 +201,37 @@ class AuthController extends GetxController {
     errorMessage.value = null;
     isLoading.value = true;
     try {
-      final nameParts = fullName.value.trim().split(' ');
-      final firstName = nameParts.first;
-      final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+      final fName = firstName.value.trim().isNotEmpty
+          ? firstName.value.trim()
+          : (fullName.value.trim().isNotEmpty
+              ? fullName.value.trim().split(' ').first
+              : 'User');
+      final lName = lastName.value.trim().isNotEmpty
+          ? lastName.value.trim()
+          : (fullName.value.trim().contains(' ')
+              ? fullName.value.trim().split(' ').sublist(1).join(' ')
+              : '');
+
       await _authRepository.register(
-        firstName: firstName.isEmpty ? 'User' : firstName,
-        lastName: lastName,
-        email: email.value,
-        password: password.value.isEmpty ? 'Password123!' : password.value,
+        firstName: fName,
+        lastName: lName,
+        email: email.value.trim(),
+        password: password.value.trim().isNotEmpty
+            ? password.value.trim()
+            : 'Password123!',
       );
-      await requestOtp();
+      isLoggedIn.value = true;
+      currentUser.value = AppUser(
+        id: 'user-1049',
+        name: '$fName $lName'.trim(),
+        phone: phoneNumber.value,
+        email: email.value.trim(),
+        role: selectedRole.value,
+      );
       return true;
     } catch (e) {
       errorMessage.value = e.toString().replaceAll('Exception: ', '');
-      await requestOtp();
-      return true;
+      return false;
     } finally {
       isLoading.value = false;
     }

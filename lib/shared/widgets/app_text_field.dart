@@ -11,10 +11,12 @@ class AppTextField extends StatefulWidget {
     this.label,
     this.prefix,
     this.prefixIcon,
+    this.suffixIcon,
     this.focused = true,
     this.onTap,
     this.onChanged,
     this.readOnly = false,
+    this.obscureText = false,
     this.maxLines = 1,
     this.keyboardType,
   });
@@ -25,10 +27,12 @@ class AppTextField extends StatefulWidget {
   final String? label;
   final Widget? prefix;
   final IconData? prefixIcon;
+  final Widget? suffixIcon;
   final bool focused;
   final VoidCallback? onTap;
   final ValueChanged<String>? onChanged;
   final bool readOnly;
+  final bool obscureText;
   final int maxLines;
   final TextInputType? keyboardType;
 
@@ -68,6 +72,7 @@ class _AppTextFieldState extends State<AppTextField> {
         TextField(
           controller: _effectiveController,
           readOnly: widget.readOnly,
+          obscureText: widget.obscureText,
           onTap: widget.onTap,
           onChanged: widget.onChanged,
           maxLines: widget.maxLines,
@@ -81,6 +86,7 @@ class _AppTextFieldState extends State<AppTextField> {
             prefixIcon: widget.prefixIcon != null
                 ? Icon(widget.prefixIcon, size: 18, color: AppColors.muted)
                 : widget.prefix,
+            suffixIcon: widget.suffixIcon,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
