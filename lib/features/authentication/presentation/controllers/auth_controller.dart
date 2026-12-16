@@ -20,6 +20,8 @@ class AuthController extends GetxController {
   final selectedRole = UserRole.tenantOrBuyer.obs;
   final fullName = ''.obs;
   final email = ''.obs;
+  final password = ''.obs;
+  final authToken = RxnString();
 
   final currentUser = Rxn<AppUser>();
 
@@ -54,6 +56,35 @@ class AuthController extends GetxController {
 
   void setEmail(String value) {
     email.value = value;
+    errorMessage.value = null;
+  }
+
+  void setPassword(String value) {
+    password.value = value;
+    errorMessage.value = null;
+  }
+
+  Future<bool> loginWithEmail({
+    required String emailInput,
+    required String passwordInput,
+  }) async {
+    errorMessage.value = null;
+    isLoading.value = true;
+    try {
+      final res = await _authRepository.loginWithEmail(
+        email: emailInput,
+        password: passwordInput,
+      );
+      authToken.value = res.token;
+      isLoggedIn.value = true;
+      currentUser.value = res.user.toEntity(role: selectedRole.value);
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> requestOtp() async {
@@ -152,15 +183,19 @@ class AuthController extends GetxController {
     errorMessage.value = null;
     isLoading.value = true;
     try {
+      final nameParts = fullName.value.trim().split(' ');
+      final firstName = nameParts.first;
+      final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
       await _authRepository.register(
-        firstName: fullName.value,
-        lastName: '',
+        firstName: firstName.isEmpty ? 'User' : firstName,
+        lastName: lastName,
         email: email.value,
-        password: 'Password123!',
+        password: password.value.isEmpty ? 'Password123!' : password.value,
       );
       await requestOtp();
       return true;
-    } catch (_) {
+    } catch (e) {
+      errorMessage.value = e.toString().replaceAll('Exception: ', '');
       await requestOtp();
       return true;
     } finally {
@@ -175,6 +210,7 @@ class AuthController extends GetxController {
   void logout() {
     _resendTimer?.cancel();
     isLoggedIn.value = false;
+    authToken.value = null;
     otpCode.value = '';
     errorMessage.value = null;
     currentUser.value = null;

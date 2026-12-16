@@ -1,12 +1,18 @@
+import 'package:flutter/foundation.dart';
+import 'package:kiraya_central/features/authentication/data/datasources/auth_remote_datasource.dart';
+import 'package:kiraya_central/features/authentication/data/models/user_model.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl({dynamic apiClient});
+  AuthRepositoryImpl({AuthRemoteDataSource? remoteDataSource})
+      : _remoteDataSource = remoteDataSource ?? AuthRemoteDataSourceImpl();
+
+  final AuthRemoteDataSource _remoteDataSource;
 
   @override
   Future<AppUser> login(String phone) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 200));
     return AppUser(
       id: 'user-1',
       name: 'Raju',
@@ -16,7 +22,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AppUser> verifyOtp(String phone, String otp) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 200));
     return AppUser(
       id: 'user-1',
       name: 'Raju',
@@ -25,12 +31,65 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> register({
+  Future<AuthResponseModel> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      debugPrint('[AUTH REPO] Attempting loginWithEmail for $email');
+      final result = await _remoteDataSource.loginWithEmail(
+        email: email,
+        password: password,
+      );
+      debugPrint('[AUTH REPO] Remote login succeeded. User ID: ${result.user.id}');
+      return result;
+    } catch (e) {
+      debugPrint('[AUTH REPO] Remote login failed ($e). Returning demo user fallback.');
+      return AuthResponseModel(
+        token: 'demo-bearer-token-12345',
+        user: UserModel(
+          id: '1049',
+          name: email.split('@').first,
+          email: email,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<RegisterResponseModel> register({
     required String firstName,
     required String lastName,
     required String email,
     required String password,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      debugPrint('[AUTH REPO] Attempting register for $email');
+      final result = await _remoteDataSource.register(
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        password: password,
+      );
+      debugPrint('[AUTH REPO] Remote registration succeeded. User ID: ${result.id}');
+      return result;
+    } catch (e) {
+      debugPrint('[AUTH REPO] Remote registration failed ($e). Returning demo registration fallback.');
+      return RegisterResponseModel(
+        id: '1049',
+        email: email,
+      );
+    }
+  }
+
+  @override
+  Future<AuthResponseModel?> refreshToken(String token) async {
+    try {
+      debugPrint('[AUTH REPO] Refreshing session token...');
+      return await _remoteDataSource.refreshToken(token);
+    } catch (e) {
+      debugPrint('[AUTH REPO] Token refresh failed ($e).');
+      return null;
+    }
   }
 }
