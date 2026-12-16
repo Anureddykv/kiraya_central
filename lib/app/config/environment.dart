@@ -1,1 +1,5 @@
-// TODO: implement environment.dart
+enum AppEnvironment {
+  development,
+  staging,
+  production,
+}

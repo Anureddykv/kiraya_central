@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kiraya_central/app/app.dart';
+import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:kiraya_central/app/config/development_config.dart';
+import 'package:kiraya_central/app/config/environment.dart';
+import 'package:kiraya_central/app/config/production_config.dart';
 import 'package:kiraya_central/app/bindings/app_bindings.dart';
 import 'package:kiraya_central/app/router/app_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
@@ -452,5 +456,17 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('My listings'), findsOneWidget);
+  });
+
+  test('AppConfig resolves debug and production URLs according to environment', () {
+    final devConfig = DevelopmentConfig.config;
+    expect(devConfig.environment, AppEnvironment.development);
+    expect(devConfig.baseUrl, AppConfig.defaultDebugBaseUrl);
+    expect(devConfig.registerUrl, contains('/api/register'));
+
+    final prodConfig = ProductionConfig.config;
+    expect(prodConfig.environment, AppEnvironment.production);
+    expect(prodConfig.baseUrl, 'https://www.kirayacentral.com');
+    expect(prodConfig.registerUrl, 'https://www.kirayacentral.com/api/register');
   });
 }

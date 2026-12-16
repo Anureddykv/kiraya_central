@@ -1,1 +1,63 @@
-// TODO: implement app_config.dart
+import 'package:flutter/foundation.dart';
+import 'package:kiraya_central/app/config/environment.dart';
+
+class AppConfig {
+  const AppConfig({
+    required this.environment,
+    required this.baseUrl,
+    required this.appName,
+  });
+
+  final AppEnvironment environment;
+  final String baseUrl;
+  final String appName;
+
+  static AppConfig? _instance;
+
+  static AppConfig get instance {
+    _instance ??= _defaultConfig();
+    return _instance!;
+  }
+
+  static void initialize(AppConfig config) {
+    _instance = config;
+  }
+
+  static AppConfig _defaultConfig() {
+    if (kReleaseMode) {
+      return const AppConfig(
+        environment: AppEnvironment.production,
+        baseUrl: 'https://www.kirayacentral.com',
+        appName: 'Kiraya Central',
+      );
+    } else {
+      return AppConfig(
+        environment: AppEnvironment.development,
+        baseUrl: defaultDebugBaseUrl,
+        appName: 'Kiraya Central (Debug)',
+      );
+    }
+  }
+
+  static String get defaultDebugBaseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:3000';
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:3000';
+    }
+    return 'http://localhost:3000';
+  }
+
+  static const String renderDebugUrl = 'https://kirayacentral.onrender.com';
+  static const String productionUrl = 'https://www.kirayacentral.com';
+
+  String get registerUrl => '$baseUrl/api/register';
+  String get mobileApiUrl => '$baseUrl/api/mobile/v1';
+  String get authLoginUrl => '$baseUrl/api/mobile/v1/auth/login';
+  String get authGoogleUrl => '$baseUrl/api/mobile/v1/auth/google';
+  String get authRefreshUrl => '$baseUrl/api/mobile/v1/auth/refresh';
+  String get listingsUrl => '$baseUrl/api/listings';
+  String get propertiesUrl => '$baseUrl/api/mobile/v1/properties';
+  String get optionsUrl => '$baseUrl/api/mobile/v1/options';
+}
