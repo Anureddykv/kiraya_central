@@ -34,7 +34,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           request: true,
           requestHeader: true,
           requestBody: true,
-          responseHeader: false,
+          responseHeader: true,
           responseBody: true,
           error: true,
           logPrint: (obj) => debugPrint('[DIO AUTH] $obj'),
