@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
@@ -208,7 +210,10 @@ class AuthController extends GetxController {
       String? token = idToken;
       if (token == null) {
         try {
-          final googleSignIn = GoogleSignIn();
+          final serverClientId = AppConfig.googleServerClientId;
+          final googleSignIn = GoogleSignIn(
+            serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+          );
           final account = await googleSignIn.signIn();
           if (account == null) {
             isLoading.value = false;
@@ -216,13 +221,18 @@ class AuthController extends GetxController {
           }
           final auth = await account.authentication;
           token = auth.idToken;
-        } catch (_) {
-          token = 'google-demo-id-token-12345';
+          debugPrint('[GOOGLE SIGN IN SDK] Retrieved idToken: ${token != null && token.isNotEmpty ? "${token.substring(0, 10)}..." : "NULL"}');
+        } catch (e) {
+          debugPrint('[GOOGLE SIGN IN SDK ERROR] Failed to sign in with Google native SDK: $e');
+          errorMessage.value = 'Google sign in error: $e';
+          isLoading.value = false;
+          return false;
         }
       }
 
       if (token == null || token.isEmpty) {
-        errorMessage.value = 'Could not obtain Google ID token.';
+        errorMessage.value = 'Could not obtain valid Google ID token.';
+        isLoading.value = false;
         return false;
       }
 
