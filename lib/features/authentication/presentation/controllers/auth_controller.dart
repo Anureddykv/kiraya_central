@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:get/get.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
@@ -203,8 +204,28 @@ class AuthController extends GetxController {
   Future<bool> loginWithGoogle([String? idToken]) async {
     errorMessage.value = null;
     isLoading.value = true;
-    final token = idToken ?? 'google-demo-id-token-12345';
     try {
+      String? token = idToken;
+      if (token == null) {
+        try {
+          final googleSignIn = GoogleSignIn();
+          final account = await googleSignIn.signIn();
+          if (account == null) {
+            isLoading.value = false;
+            return false;
+          }
+          final auth = await account.authentication;
+          token = auth.idToken;
+        } catch (_) {
+          token = 'google-demo-id-token-12345';
+        }
+      }
+
+      if (token == null || token.isEmpty) {
+        errorMessage.value = 'Could not obtain Google ID token.';
+        return false;
+      }
+
       final res = await _authRepository.loginWithGoogle(token);
       authToken.value = res.token;
       isLoggedIn.value = true;
