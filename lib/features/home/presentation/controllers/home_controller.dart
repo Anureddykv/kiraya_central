@@ -36,10 +36,14 @@ class HomeController extends GetxController {
     final isSale = !isRent.value;
     final city = selectedCity.value;
 
-    final newItems = await _homeRepository.getNewListings(isSale: isSale);
+    final newItems = await _homeRepository.getNewListings(
+      isSale: isSale,
+      perPage: 5,
+    );
     final nearItems = await _homeRepository.getNearYouListings(
       cityOrLocality: city,
       isSale: isSale,
+      perPage: 5,
     );
 
     fetchedNewListings.assignAll(newItems);
@@ -54,12 +58,14 @@ class HomeController extends GetxController {
             .where((item) => isRent.value ? !item.isSale : item.isSale)
             .toList();
 
+    final limitedList = modeMatches.take(5).toList();
+
     if (selectedCategory.value == 'All') {
-      return modeMatches;
+      return limitedList;
     }
 
     final query = selectedCategory.value.toLowerCase();
-    final categoryMatches = modeMatches
+    final categoryMatches = limitedList
         .where(
           (item) =>
               item.title.toLowerCase().contains(query) ||
@@ -70,9 +76,12 @@ class HomeController extends GetxController {
     return categoryMatches;
   }
 
-  List<DemoListing> get nearYouListings => fetchedNearYouListings.isNotEmpty
-      ? fetchedNearYouListings
-      : filteredListings.take(3).toList();
+  List<DemoListing> get nearYouListings {
+    final modeMatches = fetchedNearYouListings.isNotEmpty
+        ? fetchedNearYouListings
+        : filteredListings;
+    return modeMatches.take(5).toList();
+  }
 
   void setRentMode(bool rent) {
     if (isRent.value != rent) {

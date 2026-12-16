@@ -8,11 +8,14 @@ class HomeRepositoryImpl {
 
   final HomeRemoteDataSource _remoteDataSource;
 
-  Future<List<DemoListing>> getNewListings({bool isSale = false}) async {
+  Future<List<DemoListing>> getNewListings({
+    bool isSale = false,
+    int perPage = 5,
+  }) async {
     final type = isSale ? 'sell' : 'rent';
     try {
-      debugPrint('[HOME REPO] Fetching New Listings ($type)...');
-      final result = await _remoteDataSource.getNewListings(type: type, perPage: 10);
+      debugPrint('[HOME REPO] Fetching New Listings ($type, perPage: $perPage)...');
+      final result = await _remoteDataSource.getNewListings(type: type, perPage: perPage);
       if (result.isNotEmpty) return result;
     } catch (e) {
       debugPrint('[HOME REPO] New Listings remote call failed ($e). Using local fallback listings.');
@@ -23,14 +26,15 @@ class HomeRepositoryImpl {
   Future<List<DemoListing>> getNearYouListings({
     required String cityOrLocality,
     bool isSale = false,
+    int perPage = 5,
   }) async {
     final type = isSale ? 'sell' : 'rent';
     try {
-      debugPrint('[HOME REPO] Fetching Near You Listings ($cityOrLocality, $type)...');
+      debugPrint('[HOME REPO] Fetching Near You Listings ($cityOrLocality, $type, perPage: $perPage)...');
       final result = await _remoteDataSource.getNearYouListings(
         near: cityOrLocality,
         type: type,
-        perPage: 10,
+        perPage: perPage,
       );
       if (result.isNotEmpty) return result;
     } catch (e) {

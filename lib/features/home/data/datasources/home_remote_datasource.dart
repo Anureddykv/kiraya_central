@@ -7,13 +7,13 @@ import 'package:kiraya_central/shared/models/demo_listing.dart';
 abstract class HomeRemoteDataSource {
   Future<List<DemoListing>> getNewListings({
     String type = 'rent',
-    int perPage = 10,
+    int perPage = 5,
   });
 
   Future<List<DemoListing>> getNearYouListings({
     required String near,
     String type = 'rent',
-    int perPage = 10,
+    int perPage = 5,
   });
 }
 

@@ -76,74 +76,69 @@ class DemoListing {
   }
 
   factory DemoListing.fromJson(Map<String, dynamic> json) {
-    final rawType = json['type']?.toString().toLowerCase() ?? 'rent';
+    final rawType = json['type']?.toString().toLowerCase() ?? '';
     final isSale = rawType == 'sell' || rawType == 'sale';
 
     // Format price with Indian currency rules
     final rawPrice = json['price'];
-    String priceText = isSale ? '₹50 L' : '₹30,000/month';
-    if (rawPrice != null) {
-      final numPrice = num.tryParse(rawPrice.toString()) ?? 0;
-      priceText = formatPrice(numPrice, isSale: isSale);
+    String priceText = '';
+    if (rawPrice != null && rawPrice.toString().isNotEmpty) {
+      final numPrice = num.tryParse(rawPrice.toString());
+      if (numPrice != null) {
+        priceText = formatPrice(numPrice, isSale: isSale);
+      }
+    } else if (json['priceLabel'] != null) {
+      priceText = json['priceLabel'].toString();
     }
 
     // Format images
     final rawImages = json['images'];
-    String imageUrl = AppAssets.kondapur;
+    String imageUrl = '';
     if (rawImages is List && rawImages.isNotEmpty) {
       final imgName = rawImages.first.toString();
-      if (imgName.startsWith('http')) {
-        imageUrl = imgName;
-      } else {
-        imageUrl = '${AppConfig.productionUrl}/images/listing/$imgName';
+      if (imgName.isNotEmpty) {
+        imageUrl = imgName.startsWith('http')
+            ? imgName
+            : '${AppConfig.productionUrl}/images/listing/$imgName';
       }
     }
 
     // Format meta (BHK & Area)
-    final beds = json['beds']?.toString().trim();
-    final area = json['area']?.toString().trim();
-    final bhkText = (beds != null && beds.isNotEmpty) ? '$beds BHK' : 'Property';
-    final areaText = (area != null && area.isNotEmpty && area != '0') ? '$area sq ft' : '1,500 sq ft';
-    final metaText = '$bhkText · $areaText';
+    final bedsStr = json['beds']?.toString().trim() ?? '';
+    final areaStr = json['area']?.toString().trim() ?? json['sqft']?.toString().trim() ?? '';
+    final bhkText = bedsStr.isNotEmpty ? '$bedsStr BHK' : '';
+    final areaText = (areaStr.isNotEmpty && areaStr != '0') ? '$areaStr sq ft' : '';
+    final metaText = [if (bhkText.isNotEmpty) bhkText, if (areaText.isNotEmpty) areaText].join(' · ');
 
-    final localityStr = json['locality']?.toString().isNotEmpty == true
-        ? json['locality'].toString()
-        : (json['location']?.toString().isNotEmpty == true
-            ? json['location'].toString()
-            : (json['city']?.toString() ?? 'Kondapur'));
+    final localityStr = json['locality']?.toString().trim() ?? '';
+    final locationStr = json['location']?.toString().trim() ?? '';
+    final resolvedLocality = localityStr.isNotEmpty
+        ? localityStr
+        : (locationStr.isNotEmpty ? locationStr : '');
 
     return DemoListing(
-      id: json['id']?.toString() ?? '1',
+      id: json['id']?.toString() ?? '',
       title: json['title']?.toString().isNotEmpty == true
           ? json['title'].toString()
-          : (json['headline']?.toString() ?? 'Listing'),
-      locality: localityStr,
-      city: json['city']?.toString() ?? 'Hyderabad',
-      priceLabel: json['priceLabel']?.toString() ?? priceText,
-      meta: json['meta']?.toString() ?? metaText,
+          : (json['headline']?.toString() ?? ''),
+      locality: resolvedLocality,
+      city: json['city']?.toString() ?? '',
+      priceLabel: priceText,
+      meta: metaText,
       image: imageUrl,
       badge: isSale ? 'For sale' : 'For rent',
       isSale: isSale,
-      baths: json['baths']?.toString() ?? json['bathroom']?.toString() ?? '3',
+      baths: json['baths']?.toString() ?? json['bathroom']?.toString() ?? '',
       sqft: areaText,
-      furnishing: json['furnishing']?.toString().isNotEmpty == true
-          ? json['furnishing'].toString()
-          : 'Semi',
-      yearBuilt: json['constructionYear']?.toString() ?? json['yearBuilt']?.toString() ?? '2020',
-      parking: json['carParking']?.toString() != null
+      furnishing: json['furnishing']?.toString() ?? '',
+      yearBuilt: json['constructionYear']?.toString() ?? json['yearBuilt']?.toString() ?? '',
+      parking: json['carParking']?.toString() != null && json['carParking'].toString().isNotEmpty
           ? '${json['carParking']} space(s)'
-          : '1 space(s)',
-      description: json['description']?.toString() ?? 'Available property listed on Kiraya Central.',
+          : '',
+      description: json['description']?.toString() ?? '',
       amenities: json['amenities'] != null && json['amenities'] is List
           ? (json['amenities'] as List).map((e) => e.toString()).toList()
-          : const [
-              'Ceiling Fan',
-              'Car Parking',
-              'Lift',
-              'Security',
-              'Power Backup',
-              'Water Supply',
-            ],
+          : const [],
     );
   }
 }
