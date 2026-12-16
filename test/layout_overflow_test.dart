@@ -84,7 +84,11 @@ void main() {
         size,
       );
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.scrollUntilVisible(
+        find.text('Our services'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
