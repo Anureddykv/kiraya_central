@@ -54,6 +54,7 @@ class PhoneVerificationScreen extends StatelessWidget {
               const SizedBox(height: 24),
               Obx(
                 () => OtpInputField(
+                  code: auth.otpCode.value,
                   hasError: auth.errorMessage.value != null,
                   onChanged: auth.setOtpCode,
                 ),
@@ -101,6 +102,7 @@ class PhoneVerificationScreen extends StatelessWidget {
                   onPressed: auth.isOtpReady
                       ? () async {
                           if (await auth.verifyOtp()) {
+                            // ignore: use_build_context_synchronously
                             context.go(RoutePaths.home);
                           }
                         }

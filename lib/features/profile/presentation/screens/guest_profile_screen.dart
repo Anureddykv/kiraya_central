@@ -8,7 +8,6 @@ import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/account_settings_section.dart';
-import 'package:kiraya_central/features/profile/presentation/widgets/profile_header.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/profile_menu_item.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';

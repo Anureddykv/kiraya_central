@@ -32,8 +32,8 @@ final GoRouter appRouter = GoRouter(
   initialLocation: RoutePaths.splash,
   routes: [
     GoRoute(path: RoutePaths.splash, builder: (context, state) => const SplashScreen()),
-    GoRoute(path: RoutePaths.onboarding, builder: (context, state) => const OnboardingScreen()),
     GoRoute(path: RoutePaths.verifiedHomes, builder: (context, state) => const VerifiedHomesScreen()),
+    GoRoute(path: RoutePaths.onboarding, builder: (context, state) => const OnboardingScreen()),
     GoRoute(path: RoutePaths.directCommunication, builder: (context, state) => const DirectCommunicationScreen()),
     GoRoute(path: RoutePaths.quickListing, builder: (context, state) => const QuickListingScreen()),
     GoRoute(path: RoutePaths.login, builder: (context, state) => const LoginScreen()),

@@ -222,7 +222,7 @@ const demoListings = [
     parking: '2 space(s)',
     description:
         'Fully furnished 3 BHK in a premium gated community: Italian marble living room, dining area, three balconies with city views and designer bathrooms. Clubhouse, pool and gym. Ready to move.',
-    amenities: const [
+    amenities: [
       'Air Conditioning',
       'Refrigerator',
       'Swimming Pool',

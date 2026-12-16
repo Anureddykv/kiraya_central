@@ -41,6 +41,9 @@ class PropertySearchScreen extends StatelessWidget {
               const SizedBox(height: 16),
               PropertySearchBar(
                 isAndroid: isAndroid,
+                hintText: search.query.value.isNotEmpty
+                    ? search.query.value
+                    : AppStrings.searchHint,
                 onTap: () => context.push(RoutePaths.searchResults),
               ),
               const SizedBox(height: 16),

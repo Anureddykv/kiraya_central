@@ -30,79 +30,140 @@ class HomeScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              if (isAndroid)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
                         children: [
-                          Row(
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                            color: AppColors.ink,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            controller.selectedCity.value,
+                            style: AppTextStyles.title.copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.keyboard_arrow_down,
+                            size: 18,
+                            color: AppColors.ink,
+                          ),
+                        ],
+                      ),
+                      GestureDetector(
+                        onTap: controller.markNotificationsRead,
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: Stack(
+                            clipBehavior: Clip.none,
                             children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                size: 15,
-                                color: AppColors.muted,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  controller.selectedCity.value,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.muted14,
+                              const Center(
+                                child: Icon(
+                                  Icons.notifications_none,
+                                  size: 22,
+                                  color: AppColors.ink,
                                 ),
                               ),
-                              Icon(
-                                isAndroid
-                                    ? Icons.keyboard_arrow_down
-                                    : Icons.chevron_right,
-                                size: isAndroid ? 18 : 14,
-                                color: isAndroid
-                                    ? AppColors.ink
-                                    : AppColors.muted,
-                              ),
+                              if (controller.hasUnreadNotifications.value)
+                                Positioned(
+                                  top: 2,
+                                  right: 2,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.badge,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Find your home',
-                            style: AppTextStyles.h1.copyWith(height: 28.8 / 24),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                    GestureDetector(
-                      onTap: controller.markNotificationsRead,
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.border),
+                    ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 15,
+                                  color: AppColors.muted,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    controller.selectedCity.value,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.muted14,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  size: 14,
+                                  color: AppColors.muted,
+                                ),
+                              ],
                             ),
-                            child:
-                                const Icon(Icons.notifications_none, size: 20),
-                          ),
-                          if (controller.hasUnreadNotifications.value)
-                            const Positioned(
-                              top: 6,
-                              right: 8,
-                              child: CircleAvatar(
-                                radius: 4,
-                                backgroundColor: AppColors.badge,
+                            const SizedBox(height: 2),
+                            Text(
+                              'Find your home',
+                              style: AppTextStyles.h1.copyWith(height: 28.8 / 24),
+                            ),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: controller.markNotificationsRead,
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border),
                               ),
+                              child: const Icon(Icons.notifications_none, size: 20),
                             ),
-                        ],
+                            if (controller.hasUnreadNotifications.value)
+                              const Positioned(
+                                top: 6,
+                                right: 8,
+                                child: CircleAvatar(
+                                  radius: 4,
+                                  backgroundColor: AppColors.badge,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -147,7 +208,7 @@ class HomeScreen extends StatelessWidget {
                         height: 44,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.full),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Row(
@@ -246,7 +307,7 @@ class HomeScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         scrollDirection: Axis.horizontal,
                         itemCount: listings.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
                         itemBuilder: (context, i) {
                           final item = listings[i];
                           return HorizontalListingCard(
@@ -335,9 +396,9 @@ class HomeScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.photoFallback : AppColors.surface,
             borderRadius: BorderRadius.horizontal(
-              left: isLeft ? const Radius.circular(AppRadius.full) : Radius.zero,
+              left: isLeft ? const Radius.circular(AppRadius.md) : Radius.zero,
               right: !isLeft
-                  ? const Radius.circular(AppRadius.full)
+                  ? const Radius.circular(AppRadius.md)
                   : Radius.zero,
             ),
           ),

@@ -73,6 +73,13 @@ void main() {
 
     auth.setOtpCode('123456');
     expect(auth.isOtpReady, isTrue);
+    auth.resendSeconds.value = 0;
+    auth.resendOtp();
+    expect(auth.otpCode.value, '');
+    expect(auth.isOtpReady, isFalse);
+
+    auth.setOtpCode('123456');
+    expect(auth.isOtpReady, isTrue);
     expect(await auth.verifyOtp(), isTrue);
     expect(auth.isLoggedIn.value, isTrue);
     expect(auth.currentUser.value?.name, 'Ananya');
@@ -151,6 +158,52 @@ void main() {
     details.scheduleVisit(demoListings.first);
     expect(details.isVisitScheduled(demoListings.first.id), isTrue);
     expect(profile.visitRequests.length, initialVisits + 1);
+  });
+
+  testWidgets('PropertyDetailsController triggers call, whatsapp, and share actions',
+      (tester) async {
+    final details = Get.find<PropertyDetailsController>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              return Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () =>
+                        details.makePhoneCall('+91 98765 43210', context),
+                    child: const Text('Test Call'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => details.openWhatsApp(
+                      '+91 98765 43210',
+                      '3 BHK Apartment',
+                      context,
+                    ),
+                    child: const Text('Test WhatsApp'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () =>
+                        details.shareProperty(demoListings.first, context),
+                    child: const Text('Test Share'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Test Call'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Test WhatsApp'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Test Share'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('HomeScreen reacts to Rent/Buy toggle via HomeController',
@@ -390,7 +443,7 @@ void main() {
     await tester.pumpWidget(const KirayaCentralApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Find your home'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();

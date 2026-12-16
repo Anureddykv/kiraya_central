@@ -12,6 +12,7 @@ import 'package:kiraya_central/features/authentication/presentation/widgets/phon
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class CreateAccountScreen extends StatelessWidget {
   const CreateAccountScreen({super.key});
@@ -116,21 +117,15 @@ class CreateAccountScreen extends StatelessWidget {
                   final phone = auth.phoneNumber.value.trim().replaceAll(RegExp(r'\D'), '');
                   final emailVal = auth.email.value.trim();
                   if (name.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(AppStrings.pleaseEnterFullName)),
-                    );
+                    showTopError(context, AppStrings.pleaseEnterFullName);
                     return;
                   }
                   if (phone.length != 10) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(AppStrings.pleaseEnterValidPhone)),
-                    );
+                    showTopError(context, AppStrings.pleaseEnterValidPhone);
                     return;
                   }
                   if (emailVal.isEmpty || !emailVal.contains('@')) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please enter a valid email address')),
-                    );
+                    showTopError(context, 'Please enter a valid email address');
                     return;
                   }
                   await auth.registerAccount();

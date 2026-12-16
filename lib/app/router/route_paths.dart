@@ -31,7 +31,6 @@ class RoutePaths {
 
 /// Used by the temporary screen-jump list (concrete paths, :id replaced by 1).
 const Map<String, String> kDevScreenRoutes = {
-  'Splash Screen': '/splash',
   'Onboarding': '/onboarding',
   'Verified Homes Onboarding': '/onboarding/verified-homes',
   'Direct Owner Communication Onboarding': '/onboarding/direct-communication',

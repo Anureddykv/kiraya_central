@@ -57,6 +57,7 @@ class AuthController extends GetxController {
   }
 
   Future<void> requestOtp() async {
+    otpCode.value = '';
     errorMessage.value = null;
     isLoading.value = true;
     try {

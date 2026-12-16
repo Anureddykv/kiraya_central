@@ -289,7 +289,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                                         );
                                       }),
                                       const SizedBox(width: 8),
-                                      _circle(Icons.share, () {}),
+                                      _circle(Icons.share, () => details.shareProperty(listing, context)),
                                     ],
                                   ),
                                 ),
@@ -362,7 +362,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                             ),
                             scrollDirection: Axis.horizontal,
                             itemCount: images.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(width: 8),
                             itemBuilder: (_, index) {
                               return Obx(() {
@@ -610,7 +610,8 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                     iconSize: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
-                    onPressed: () {},
+                    onPressed: () =>
+                        details.makePhoneCall('+91 98765 43210', context),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -623,7 +624,11 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                     iconSize: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
-                    onPressed: () {},
+                    onPressed: () => details.openWhatsApp(
+                      '+91 98765 43210',
+                      listing.title,
+                      context,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

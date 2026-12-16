@@ -4,10 +4,11 @@ import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 
 class PhoneInputField extends StatefulWidget {
-  const PhoneInputField({super.key, this.initial, this.onChanged});
+  const PhoneInputField({super.key, this.initial, this.onChanged, this.autofocus = false});
 
   final String? initial;
   final ValueChanged<String>? onChanged;
+  final bool autofocus;
 
   @override
   State<PhoneInputField> createState() => _PhoneInputFieldState();
@@ -49,7 +50,13 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
             height: 52,
             child: TextField(
               controller: _controller,
-              onChanged: widget.onChanged,
+              onChanged: (val) {
+                widget.onChanged?.call(val);
+                if (val.length == 10) {
+                  FocusScope.of(context).unfocus();
+                }
+              },
+              autofocus: widget.autofocus,
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -65,7 +72,7 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.focusBorder),
+                  borderSide: const BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),

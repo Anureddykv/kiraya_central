@@ -7,6 +7,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class ListingWizardScaffold extends StatelessWidget {
   const ListingWizardScaffold({
@@ -95,9 +96,7 @@ class ListingWizardScaffold extends StatelessWidget {
                           () => PropertyListingController(),
                         );
                         listingController.saveDraft();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Draft saved')),
-                        );
+                        showTopNotification(context, 'Draft saved');
                       },
                       child: Text('Save draft', style: AppTextStyles.muted14),
                     ),

@@ -12,6 +12,7 @@ import 'package:kiraya_central/features/authentication/presentation/widgets/phon
 import 'package:kiraya_central/features/authentication/presentation/widgets/social_login_button.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -67,13 +68,21 @@ class LoginScreen extends StatelessWidget {
                       PhoneInputField(
                         initial: auth.phoneNumber.value,
                         onChanged: auth.setPhoneNumber,
+                        autofocus: true,
                       ),
                       const SizedBox(height: 16),
                       AppButton(
                         label: AppStrings.getOtp,
                         onPressed: () {
+                          final phone = auth.phoneNumber.value.trim().replaceAll(RegExp(r'\D'), '');
+                          if (phone.length != 10) {
+                            showTopError(context, AppStrings.pleaseEnterValidPhone);
+                            return;
+                          }
                           auth.requestOtp();
-                          context.go(RoutePaths.verifyPhone);
+                          if (context.mounted) {
+                            context.go(RoutePaths.verifyPhone);
+                          }
                         },
                       ),
                       const SizedBox(height: 16),

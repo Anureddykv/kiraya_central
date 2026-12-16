@@ -40,19 +40,18 @@ class PropertyListingCard extends StatelessWidget {
                   width: double.infinity,
                   fit: BoxFit.cover,
                 ),
-                if (listing.badge != null)
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                      child: Text(listing.badge!, style: AppTextStyles.caption),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
+                    child: Text(listing.badge, style: AppTextStyles.caption),
                   ),
+                ),
                 if (onToggleSave != null)
                   Positioned(
                     top: 12,

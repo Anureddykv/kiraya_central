@@ -8,10 +8,12 @@ class OtpInputField extends StatefulWidget {
     super.key,
     required this.onChanged,
     this.hasError = false,
+    this.code,
   });
 
   final ValueChanged<String> onChanged;
   final bool hasError;
+  final String? code;
 
   @override
   State<OtpInputField> createState() => _OtpInputFieldState();
@@ -20,6 +22,38 @@ class OtpInputField extends StatefulWidget {
 class _OtpInputFieldState extends State<OtpInputField> {
   final _controllers = List.generate(6, (_) => TextEditingController());
   final _nodes = List.generate(6, (_) => FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.code != null && widget.code!.isNotEmpty) {
+      _syncCodeWithControllers(widget.code!);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OtpInputField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.code != oldWidget.code) {
+      final currentText = _controllers.map((c) => c.text).join();
+      if (widget.code != currentText) {
+        _syncCodeWithControllers(widget.code ?? '');
+      }
+    }
+  }
+
+  void _syncCodeWithControllers(String code) {
+    final digits = code.replaceAll(RegExp(r'\D'), '');
+    for (int i = 0; i < 6; i++) {
+      final char = i < digits.length ? digits[i] : '';
+      if (_controllers[i].text != char) {
+        _controllers[i].text = char;
+      }
+    }
+    if (digits.isEmpty && mounted) {
+      _nodes[0].requestFocus();
+    }
+  }
 
   @override
   void dispose() {
@@ -60,42 +94,53 @@ class _OtpInputFieldState extends State<OtpInputField> {
               child: SizedBox(
                 width: boxWidth,
                 height: 56,
-                child: TextField(
-                  controller: _controllers[i],
-                  focusNode: _nodes[i],
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.h1.copyWith(fontSize: 20, height: 1),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(1),
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  onChanged: (value) {
-                    if (value.isNotEmpty && i < count - 1) {
-                      _nodes[i + 1].requestFocus();
+                child: KeyboardListener(
+                  focusNode: FocusNode(),
+                  onKeyEvent: (event) {
+                    if (event is KeyDownEvent &&
+                        event.logicalKey == LogicalKeyboardKey.backspace &&
+                        _controllers[i].text.isEmpty &&
+                        i > 0) {
+                      _nodes[i - 1].requestFocus();
                     }
-                    _emit();
                   },
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    contentPadding: EdgeInsets.zero,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(
-                        color: widget.hasError
-                            ? AppColors.error
-                            : AppColors.focusBorder,
-                        width: 2,
+                  child: TextField(
+                    controller: _controllers[i],
+                    focusNode: _nodes[i],
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.h1.copyWith(fontSize: 20, height: 1),
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(1),
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    onChanged: (value) {
+                      if (value.isNotEmpty && i < count - 1) {
+                        _nodes[i + 1].requestFocus();
+                      }
+                      _emit();
+                    },
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      contentPadding: EdgeInsets.zero,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: BorderSide(
+                          color: widget.hasError
+                              ? AppColors.error
+                              : AppColors.focusBorder,
+                          width: 2,
+                        ),
                       ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(
-                        color: widget.hasError
-                            ? AppColors.error
-                            : AppColors.focusBorder,
-                        width: 2,
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: BorderSide(
+                          color: widget.hasError
+                              ? AppColors.error
+                              : AppColors.focusBorder,
+                          width: 2,
+                        ),
                       ),
                     ),
                   ),

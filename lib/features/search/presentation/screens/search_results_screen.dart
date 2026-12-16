@@ -67,7 +67,9 @@ class SearchResultsScreen extends StatelessWidget {
                           border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Text(
-                          locality ?? 'Hyderabad',
+                          search.query.value.isNotEmpty
+                              ? search.query.value
+                              : (locality ?? 'Hyderabad'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body14,
@@ -171,7 +173,7 @@ class SearchResultsScreen extends StatelessWidget {
                                 padding:
                                     const EdgeInsets.fromLTRB(16, 0, 16, 16),
                                 itemCount: listings.length,
-                                separatorBuilder: (_, __) =>
+                                separatorBuilder: (_, _) =>
                                     const SizedBox(height: 12),
                                 itemBuilder: (context, i) {
                                   final item = listings[i];

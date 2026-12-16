@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
