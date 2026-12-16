@@ -231,7 +231,8 @@ class AuthController extends GetxController {
       }
 
       if (token == null || token.isEmpty) {
-        errorMessage.value = 'Could not obtain valid Google ID token.';
+        errorMessage.value =
+            'Google ID token not returned. Please configure Google Web Client ID (serverClientId).';
         isLoading.value = false;
         return false;
       }
