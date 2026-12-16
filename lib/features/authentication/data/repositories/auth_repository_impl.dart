@@ -44,15 +44,8 @@ class AuthRepositoryImpl implements AuthRepository {
       debugPrint('[AUTH REPO] Remote login succeeded. User ID: ${result.user.id}');
       return result;
     } catch (e) {
-      debugPrint('[AUTH REPO] Remote login failed ($e). Returning demo user fallback.');
-      return AuthResponseModel(
-        token: 'demo-bearer-token-12345',
-        user: UserModel(
-          id: '1049',
-          name: email.split('@').first,
-          email: email,
-        ),
-      );
+      debugPrint('[AUTH REPO] Remote login failed ($e). Rethrowing exception.');
+      rethrow;
     }
   }
 
@@ -74,11 +67,8 @@ class AuthRepositoryImpl implements AuthRepository {
       debugPrint('[AUTH REPO] Remote registration succeeded. User ID: ${result.id}');
       return result;
     } catch (e) {
-      debugPrint('[AUTH REPO] Remote registration failed ($e). Returning demo registration fallback.');
-      return RegisterResponseModel(
-        id: '1049',
-        email: email,
-      );
+      debugPrint('[AUTH REPO] Remote registration failed ($e). Rethrowing exception.');
+      rethrow;
     }
   }
 
@@ -99,8 +89,8 @@ class AuthRepositoryImpl implements AuthRepository {
       debugPrint('[AUTH REPO] Attempting forgotPassword for $email');
       return await _remoteDataSource.forgotPassword(email: email);
     } catch (e) {
-      debugPrint('[AUTH REPO] Remote forgotPassword failed ($e). Returning demo fallback.');
-      return true;
+      debugPrint('[AUTH REPO] Remote forgotPassword failed ($e). Rethrowing exception.');
+      rethrow;
     }
   }
 }

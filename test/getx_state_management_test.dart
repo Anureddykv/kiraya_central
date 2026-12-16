@@ -474,6 +474,7 @@ void main() {
   test('AuthController triggers sendForgotPassword API endpoint', () async {
     final auth = Get.find<AuthController>();
     final result = await auth.sendForgotPassword('test@example.com');
-    expect(result, isTrue);
+    expect(result, isFalse);
+    expect(auth.errorMessage.value, isNotNull);
   });
 }
