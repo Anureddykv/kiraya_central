@@ -1,3 +1,4 @@
+import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
 
 class DemoListing {
@@ -48,30 +49,84 @@ class DemoListing {
   String get locationLine => '$locality, $city';
 
   factory DemoListing.fromJson(Map<String, dynamic> json) {
+    final rawType = json['type']?.toString().toLowerCase() ?? 'rent';
+    final isSale = rawType == 'sell' || rawType == 'sale';
+
+    // Format price
+    final rawPrice = json['price'];
+    String priceText = '₹30,000/month';
+    if (rawPrice != null) {
+      final numPrice = num.tryParse(rawPrice.toString()) ?? 0;
+      if (isSale) {
+        if (numPrice >= 10000000) {
+          priceText = '₹${(numPrice / 10000000).toStringAsFixed(2)} Cr';
+        } else if (numPrice >= 100000) {
+          priceText = '₹${(numPrice / 100000).toStringAsFixed(2)} L';
+        } else {
+          priceText = '₹${numPrice.toString()}';
+        }
+      } else {
+        priceText = '₹${numPrice.toString()}/month';
+      }
+    }
+
+    // Format images
+    final rawImages = json['images'];
+    String imageUrl = AppAssets.kondapur;
+    if (rawImages is List && rawImages.isNotEmpty) {
+      final imgName = rawImages.first.toString();
+      if (imgName.startsWith('http')) {
+        imageUrl = imgName;
+      } else {
+        imageUrl = '${AppConfig.productionUrl}/images/listing/$imgName';
+      }
+    }
+
+    // Format meta (BHK & Area)
+    final beds = json['beds']?.toString().trim();
+    final area = json['area']?.toString().trim();
+    final bhkText = (beds != null && beds.isNotEmpty) ? '$beds BHK' : 'Property';
+    final areaText = (area != null && area.isNotEmpty && area != '0') ? '$area sq ft' : '1,500 sq ft';
+    final metaText = '$bhkText · $areaText';
+
+    final localityStr = json['locality']?.toString().isNotEmpty == true
+        ? json['locality'].toString()
+        : (json['location']?.toString().isNotEmpty == true
+            ? json['location'].toString()
+            : (json['city']?.toString() ?? 'Kondapur'));
+
     return DemoListing(
       id: json['id']?.toString() ?? '1',
-      title: json['title'] ?? '',
-      locality: json['locality'] ?? '',
-      city: json['city'] ?? 'Hyderabad',
-      priceLabel: json['priceLabel'] ?? json['price'] ?? '₹30,000/month',
-      meta: json['meta'] ?? '3 BHK · 1,500 sq ft',
-      image: json['image'] ?? AppAssets.kondapur,
-      badge: json['badge'] ?? (json['isSale'] == true ? 'For sale' : 'For rent'),
-      isSale: json['isSale'] ?? false,
-      baths: json['baths'] ?? '3',
-      sqft: json['sqft'] ?? '1,500',
-      furnishing: json['furnishing'] ?? 'Semi',
-      yearBuilt: json['yearBuilt'] ?? '2020',
-      parking: json['parking'] ?? '1 space(s)',
-      description: json['description'] ?? 'Located in Kondapur on the high-tension road area.',
-      amenities: json['amenities'] != null ? List<String>.from(json['amenities']) : const [
-        'Ceiling Fan',
-        'Car Parking',
-        'Lift',
-        'Security',
-        'Power Backup',
-        'Water Supply',
-      ],
+      title: json['title']?.toString().isNotEmpty == true
+          ? json['title'].toString()
+          : (json['headline']?.toString() ?? 'Listing'),
+      locality: localityStr,
+      city: json['city']?.toString() ?? 'Hyderabad',
+      priceLabel: json['priceLabel']?.toString() ?? priceText,
+      meta: json['meta']?.toString() ?? metaText,
+      image: imageUrl,
+      badge: isSale ? 'For sale' : 'For rent',
+      isSale: isSale,
+      baths: json['baths']?.toString() ?? json['bathroom']?.toString() ?? '3',
+      sqft: areaText,
+      furnishing: json['furnishing']?.toString().isNotEmpty == true
+          ? json['furnishing'].toString()
+          : 'Semi',
+      yearBuilt: json['constructionYear']?.toString() ?? json['yearBuilt']?.toString() ?? '2020',
+      parking: json['carParking']?.toString() != null
+          ? '${json['carParking']} space(s)'
+          : '1 space(s)',
+      description: json['description']?.toString() ?? 'Available property listed on Kiraya Central.',
+      amenities: json['amenities'] != null && json['amenities'] is List
+          ? (json['amenities'] as List).map((e) => e.toString()).toList()
+          : const [
+              'Ceiling Fan',
+              'Car Parking',
+              'Lift',
+              'Security',
+              'Power Backup',
+              'Water Supply',
+            ],
     );
   }
 }
