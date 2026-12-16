@@ -40,13 +40,7 @@ class AppConfig {
   }
 
   static String get defaultDebugBaseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:3000';
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000';
-    }
-    return 'http://localhost:3000';
+    return 'https://kirayacentral.onrender.com';
   }
 
   static const String renderDebugUrl = 'https://kirayacentral.onrender.com';
