@@ -143,4 +143,17 @@ class SearchRepositoryImpl {
       return {};
     }
   }
+
+  Future<List<dynamic>> getNearbyListings(String type, String id) async {
+    final path = '${AppConfig.instance.baseUrl}/api/listings/$type/$id/nearby';
+    debugPrint('[SEARCH REPO] GET Nearby -> URL: $path');
+    try {
+      final response = await _apiClient.get<Map<String, dynamic>>(path);
+      final data = response.data ?? {};
+      return data['items'] as List<dynamic>? ?? [];
+    } catch (e) {
+      debugPrint('[SEARCH REPO] Nearby error: $e');
+      return [];
+    }
+  }
 }

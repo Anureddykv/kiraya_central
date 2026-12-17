@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:kiraya_central/core/network/api_client.dart';
 import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
@@ -97,6 +98,7 @@ class AuthController extends GetxController {
         password: passwordInput,
       );
       authToken.value = res.token;
+      ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
       currentUser.value = res.user.toEntity(role: selectedRole.value);
       return true;
@@ -230,6 +232,7 @@ class AuthController extends GetxController {
 
       final res = await _authRepository.loginWithGoogle(token);
       authToken.value = res.token;
+      ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
       currentUser.value = res.user.toEntity(role: selectedRole.value);
       return true;

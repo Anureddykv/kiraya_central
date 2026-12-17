@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
+import 'package:kiraya_central/features/profile/data/repositories/profile_repository_impl.dart';
 
 class UserListingItem {
   const UserListingItem({
@@ -26,6 +28,11 @@ class VisitRequestItem {
 }
 
 class ProfileController extends GetxController {
+  ProfileController({ProfileRepositoryImpl? repository})
+      : _repository = repository ?? ProfileRepositoryImpl();
+
+  final ProfileRepositoryImpl _repository;
+
   static String detectDefaultPlatform() =>
       defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
@@ -36,24 +43,30 @@ class ProfileController extends GetxController {
   bool get isAndroidPlatform => prototypePlatform.value == 'android';
   bool get isIosPlatform => prototypePlatform.value == 'ios';
 
-  final myListings = <UserListingItem>[
-    const UserListingItem(title: '3 BHK, Kondapur', status: 'Live'),
-    const UserListingItem(title: '2 BHK, Hitech City', status: 'Under review'),
-    const UserListingItem(title: '1 BHK, Madhapur', status: 'Draft'),
-  ].obs;
+  final myListings = <UserListingItem>[].obs;
+  final visitRequests = <VisitRequestItem>[].obs;
+  final isLoading = false.obs;
 
-  final visitRequests = <VisitRequestItem>[
-    const VisitRequestItem(
-      title: '3 BHK, Kondapur',
-      when: 'Sat 14, 11:00 AM',
-      status: 'Confirmed',
-    ),
-    const VisitRequestItem(
-      title: '2 BHK, Gachibowli',
-      when: 'Fri 20, 2:00 PM',
-      status: 'Pending',
-    ),
-  ].obs;
+  @override
+  void onInit() {
+    super.onInit();
+    fetchProfileData();
+  }
+
+  Future<void> fetchProfileData() async {
+    isLoading.value = true;
+    try {
+      final listings = await _repository.getMyListings();
+      myListings.assignAll(listings);
+
+      final visits = await _repository.getVisitRequests();
+      visitRequests.assignAll(visits);
+    } catch (e) {
+      debugPrint('[PROFILE CONTROLLER] Error fetching profile data: $e');
+    } finally {
+      isLoading.value = false;
+    }
+  }
 
   void toggleNotifications(bool value) {
     notificationsEnabled.value = value;

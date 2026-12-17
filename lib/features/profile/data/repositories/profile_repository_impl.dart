@@ -1,23 +1,52 @@
-import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:kiraya_central/core/network/api_client.dart';
+import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 
 class ProfileRepositoryImpl {
-  ProfileRepositoryImpl({dynamic apiClient});
+  ProfileRepositoryImpl({ApiClient? apiClient})
+      : _apiClient = apiClient ?? ApiClient();
 
-  Future<AppUser> getProfile() async {
-    return const AppUser(
-      id: 'user-1',
-      name: 'Raju',
-      phone: '+91 98765 43210',
-      email: 'raju@example.com',
-    );
+  final ApiClient _apiClient;
+
+  Future<List<UserListingItem>> getMyListings() async {
+    final path = '${AppConfig.instance.baseUrl}/api/me/listings';
+    debugPrint('[PROFILE REPO] GET My Listings -> URL: $path');
+    try {
+      final response = await _apiClient.get<Map<String, dynamic>>(path);
+      final data = response.data ?? {};
+      final rawList = data['items'] as List<dynamic>? ?? [];
+      return rawList.map((e) {
+        final map = e as Map<String, dynamic>;
+        return UserListingItem(
+          title: map['title']?.toString() ?? 'Untitled Property',
+          status: map['status']?.toString() == '1' ? 'Live' : 'Under review',
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('[PROFILE REPO] Get my listings error: $e');
+      return [];
+    }
   }
 
-  Future<AppUser> updateProfile(Map<String, dynamic> profileData) async {
-    return AppUser(
-      id: 'user-1',
-      name: profileData['firstName'] ?? 'Raju',
-      phone: profileData['phone'] ?? '+91 98765 43210',
-      email: profileData['email'],
-    );
+  Future<List<VisitRequestItem>> getVisitRequests() async {
+    final path = '${AppConfig.instance.baseUrl}/api/me/visits';
+    debugPrint('[PROFILE REPO] GET Visit Requests -> URL: $path');
+    try {
+      final response = await _apiClient.get<Map<String, dynamic>>(path);
+      final data = response.data ?? {};
+      final rawList = data['items'] as List<dynamic>? ?? [];
+      return rawList.map((e) {
+        final map = e as Map<String, dynamic>;
+        return VisitRequestItem(
+          title: map['propertyTitle']?.toString() ?? map['title']?.toString() ?? 'Property Visit',
+          when: map['scheduledAt']?.toString() ?? map['when']?.toString() ?? 'Scheduled',
+          status: map['status']?.toString() ?? 'Pending',
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('[PROFILE REPO] Get visit requests error: $e');
+      return [];
+    }
   }
 }
