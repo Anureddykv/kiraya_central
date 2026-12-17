@@ -106,4 +106,14 @@ class AuthRepositoryImpl implements AuthRepository {
       rethrow;
     }
   }
+
+  @override
+  Future<void> logout() async {
+    try {
+      debugPrint('[AUTH REPO] Attempting logout');
+      await _remoteDataSource.logout();
+    } catch (e) {
+      debugPrint('[AUTH REPO] Logout error: $e');
+    }
+  }
 }

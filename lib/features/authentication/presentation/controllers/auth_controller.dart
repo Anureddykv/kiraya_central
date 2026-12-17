@@ -293,8 +293,12 @@ class AuthController extends GetxController {
     await requestOtp();
   }
 
-  void logout() {
+  Future<void> logout() async {
     _resendTimer?.cancel();
+    try {
+      await _authRepository.logout();
+    } catch (_) {}
+    ApiClient.instance.setBearerToken(null);
     isLoggedIn.value = false;
     authToken.value = null;
     otpCode.value = '';
