@@ -17,6 +17,50 @@ class PropertyListingController extends GetxController {
   final savedDrafts = <PropertyDraft>[].obs;
   final validationError = RxnString();
 
+  final cities = <String>['Hyderabad', 'Bengaluru', 'Mumbai', 'Pune'].obs;
+  final availableAmenities = <String>[
+    'Parking',
+    'Lift',
+    'Security',
+    'Power Backup',
+    'Gym',
+    'Pool',
+    'AC',
+    'Water Supply',
+  ].obs;
+  final furnishingOptions = <String>['Furnished', 'Semi', 'Unfurnished'].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadOptionsFromApi();
+  }
+
+  Future<void> loadOptionsFromApi() async {
+    try {
+      final opts = await _repository.getOptions();
+      if (opts['cities'] is List && (opts['cities'] as List).isNotEmpty) {
+        cities.assignAll((opts['cities'] as List).map((e) => e.toString()).toList());
+      }
+      if (opts['amenityGroups'] is List) {
+        final List<String> fetched = [];
+        for (final group in opts['amenityGroups'] as List) {
+          if (group is Map && group['items'] is List) {
+            for (final item in group['items'] as List) {
+              fetched.add(item.toString());
+            }
+          }
+        }
+        if (fetched.isNotEmpty) {
+          availableAmenities.assignAll(fetched);
+        }
+      }
+      if (opts['furnishing'] is List && (opts['furnishing'] as List).isNotEmpty) {
+        furnishingOptions.assignAll((opts['furnishing'] as List).map((e) => e.toString()).toList());
+      }
+    } catch (_) {}
+  }
+
   void setStep(int step) {
     currentStep.value = step.clamp(1, 6);
   }

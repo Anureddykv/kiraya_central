@@ -21,8 +21,6 @@ abstract class AuthRemoteDataSource {
   Future<AuthResponseModel> refreshToken(String token);
 
   Future<bool> forgotPassword({required String email});
-
-  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -197,14 +195,5 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return 'Service unavailable. Please try again later.';
     }
     return fallback;
-  }
-
-  @override
-  Future<void> logout() async {
-    final url = '${AppConfig.instance.baseUrl}/api/mobile/v1/auth/logout';
-    debugPrint('[AUTH DATASOURCE] Requesting LOGOUT -> URL: $url');
-    try {
-      await _dio.post<Map<String, dynamic>>(url);
-    } catch (_) {}
   }
 }

@@ -22,6 +22,4 @@ abstract class AuthRepository {
   Future<AuthResponseModel?> refreshToken(String token);
 
   Future<bool> forgotPassword({required String email});
-
-  Future<void> logout();
 }

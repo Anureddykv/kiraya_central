@@ -12,8 +12,6 @@ import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 class PropertyLocationScreen extends StatelessWidget {
   const PropertyLocationScreen({super.key});
 
-  static const _cities = ['Hyderabad', 'Bengaluru', 'Mumbai', 'Pune'];
-
   @override
   Widget build(BuildContext context) {
     final controller = findOrPutController(() => PropertyListingController());
@@ -29,6 +27,9 @@ class PropertyLocationScreen extends StatelessWidget {
       child: Obx(() {
         final draft = controller.draft.value;
         final err = controller.validationError.value;
+        final cities = controller.cities;
+        final selectedCity = cities.contains(draft.city) ? draft.city : cities.first;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -44,15 +45,13 @@ class PropertyLocationScreen extends StatelessWidget {
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
-                  value: _cities.contains(draft.city)
-                      ? draft.city
-                      : _cities.first,
+                  value: selectedCity,
                   isExpanded: true,
                   icon: const Icon(Icons.keyboard_arrow_down,
                       color: AppColors.ink),
                   style: AppTextStyles.body14,
                   items: [
-                    for (final c in _cities)
+                    for (final c in cities)
                       DropdownMenuItem(value: c, child: Text(c)),
                   ],
                   onChanged: (v) {

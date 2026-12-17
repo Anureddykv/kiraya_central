@@ -14,16 +14,6 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = findOrPutController(() => PropertyListingController());
-    const amenities = [
-      'Parking',
-      'Lift',
-      'Security',
-      'Power Backup',
-      'Gym',
-      'Pool',
-      'AC',
-      'Water Supply',
-    ];
     return ListingWizardScaffold(
       step: 4,
       stepLabel: 'Details',
@@ -34,6 +24,9 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
       },
       child: Obx(() {
         final draft = controller.draft.value;
+        final furnishingList = controller.furnishingOptions;
+        final amenitiesList = controller.availableAmenities;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -41,15 +34,15 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                for (final f in ['Furnished', 'Semi', 'Unfurnished']) ...[
+                for (int i = 0; i < furnishingList.length; i++) ...[
                   Expanded(
                     child: SelectChip(
-                      label: f,
-                      selected: draft.furnishing == f,
-                      onTap: () => controller.setFurnishing(f),
+                      label: furnishingList[i],
+                      selected: draft.furnishing == furnishingList[i],
+                      onTap: () => controller.setFurnishing(furnishingList[i]),
                     ),
                   ),
-                  if (f != 'Unfurnished') const SizedBox(width: 8),
+                  if (i < furnishingList.length - 1) const SizedBox(width: 8),
                 ],
               ],
             ),
@@ -68,7 +61,7 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final a in amenities)
+                for (final a in amenitiesList)
                   SelectChip(
                     label: a,
                     isPill: true,

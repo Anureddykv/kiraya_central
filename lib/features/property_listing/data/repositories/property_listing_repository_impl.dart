@@ -8,6 +8,18 @@ class PropertyListingRepositoryImpl {
 
   final ApiClient _apiClient;
 
+  Future<Map<String, dynamic>> getOptions() async {
+    final path = AppConfig.instance.optionsUrl;
+    debugPrint('[LISTING REPO] GET Options -> URL: $path');
+    try {
+      final response = await _apiClient.get<Map<String, dynamic>>(path);
+      return response.data ?? {};
+    } catch (e) {
+      debugPrint('[LISTING REPO] Options error: $e');
+      return {};
+    }
+  }
+
   Future<Map<String, dynamic>> createListing(Map<String, dynamic> formData) async {
     final path = AppConfig.instance.listingsUrl;
     debugPrint('[LISTING REPO] POST Create Listing -> URL: $path | Data: $formData');
