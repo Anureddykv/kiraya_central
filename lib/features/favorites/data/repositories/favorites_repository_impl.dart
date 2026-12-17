@@ -4,7 +4,7 @@ class FavoritesRepositoryImpl {
   FavoritesRepositoryImpl({dynamic apiClient});
 
   Future<List<DemoListing>> getFavorites() async {
-    return demoListings.take(3).toList();
+    return [];
   }
 
   Future<void> toggleFavorite(String type, String id, bool save) async {

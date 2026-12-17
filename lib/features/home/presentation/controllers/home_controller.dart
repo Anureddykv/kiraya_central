@@ -22,8 +22,14 @@ class HomeController extends GetxController {
   final hasUnreadNotifications = true.obs;
   final isLoading = false.obs;
 
-  final fetchedNewListings = <DemoListing>[].obs;
-  final fetchedNearYouListings = <DemoListing>[].obs;
+  // Caches for Rent and Buy modes
+  final _rentNewListings = <DemoListing>[].obs;
+  final _buyNewListings = <DemoListing>[].obs;
+  final _rentNearYouListings = <DemoListing>[].obs;
+  final _buyNearYouListings = <DemoListing>[].obs;
+
+  List<DemoListing> get fetchedNewList => isRent.value ? _rentNewListings : _buyNewListings;
+  List<DemoListing> get fetchedNearYouList => isRent.value ? _rentNearYouListings : _buyNearYouListings;
 
   @override
   void onInit() {
@@ -31,33 +37,43 @@ class HomeController extends GetxController {
     loadHomeData();
   }
 
-  Future<void> loadHomeData() async {
-    isLoading.value = true;
+  Future<void> loadHomeData({bool forceRefresh = false}) async {
     final isSale = !isRent.value;
     final city = selectedCity.value;
 
-    final newItems = await _homeRepository.getNewListings(
-      isSale: isSale,
-      perPage: 5,
-    );
-    final nearItems = await _homeRepository.getNearYouListings(
-      cityOrLocality: city,
-      isSale: isSale,
-      perPage: 5,
-    );
+    // If cache already exists for this mode and not forcing refresh, don't block UI
+    if (!forceRefresh) {
+      if (isRent.value && _rentNewListings.isNotEmpty) return;
+      if (!isRent.value && _buyNewListings.isNotEmpty) return;
+    }
 
-    fetchedNewListings.assignAll(newItems);
-    fetchedNearYouListings.assignAll(nearItems);
-    isLoading.value = false;
+    isLoading.value = true;
+    try {
+      final newItems = await _homeRepository.getNewListings(
+        isSale: isSale,
+        perPage: 5,
+      );
+      final nearItems = await _homeRepository.getNearYouListings(
+        cityOrLocality: city,
+        isSale: isSale,
+        perPage: 5,
+      );
+
+      if (isRent.value) {
+        _rentNewListings.assignAll(newItems);
+        _rentNearYouListings.assignAll(nearItems);
+      } else {
+        _buyNewListings.assignAll(newItems);
+        _buyNearYouListings.assignAll(nearItems);
+      }
+    } catch (_) {
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   List<DemoListing> get filteredListings {
-    final modeMatches = fetchedNewListings.isNotEmpty
-        ? fetchedNewListings
-        : demoListings
-            .where((item) => isRent.value ? !item.isSale : item.isSale)
-            .toList();
-
+    final modeMatches = fetchedNewList;
     final limitedList = modeMatches.take(5).toList();
 
     if (selectedCategory.value == 'All') {
@@ -65,22 +81,17 @@ class HomeController extends GetxController {
     }
 
     final query = selectedCategory.value.toLowerCase();
-    final categoryMatches = limitedList
+    return limitedList
         .where(
           (item) =>
               item.title.toLowerCase().contains(query) ||
               item.meta.toLowerCase().contains(query),
         )
         .toList();
-
-    return categoryMatches;
   }
 
   List<DemoListing> get nearYouListings {
-    final modeMatches = fetchedNearYouListings.isNotEmpty
-        ? fetchedNearYouListings
-        : filteredListings;
-    return modeMatches.take(5).toList();
+    return fetchedNearYouList.take(5).toList();
   }
 
   void setRentMode(bool rent) {
@@ -97,7 +108,7 @@ class HomeController extends GetxController {
   void setCity(String city) {
     if (selectedCity.value != city) {
       selectedCity.value = city;
-      loadHomeData();
+      loadHomeData(forceRefresh: true);
     }
   }
 

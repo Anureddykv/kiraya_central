@@ -11,16 +11,6 @@ class AppLoadingIndicator extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _block(width: 120, height: 32, radius: AppRadius.sm),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _block(height: 36, radius: AppRadius.sm)),
-            const SizedBox(width: 8),
-            Expanded(child: _block(height: 36, radius: AppRadius.sm)),
-          ],
-        ),
-        const SizedBox(height: 16),
         for (var i = 0; i < itemCount; i++) ...[
           Container(
             decoration: BoxDecoration(
@@ -62,6 +52,102 @@ class AppLoadingIndicator extends StatelessWidget {
     required double height,
     required double radius,
   }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.photoFallback,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+class HorizontalListingCardSkeleton extends StatelessWidget {
+  const HorizontalListingCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 224,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _block(width: double.infinity, height: 128, radius: 0),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _block(width: 140, height: 14, radius: 4),
+                const SizedBox(height: 6),
+                _block(width: 100, height: 12, radius: 4),
+                const SizedBox(height: 8),
+                _block(width: 90, height: 16, radius: 4),
+                const SizedBox(height: 4),
+                _block(width: 160, height: 12, radius: 4),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _block({double? width, required double height, required double radius}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.photoFallback,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+class CompactListingRowSkeleton extends StatelessWidget {
+  const CompactListingRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          _block(width: 80, height: 80, radius: AppRadius.md),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _block(width: double.infinity, height: 14, radius: 4),
+                const SizedBox(height: 6),
+                _block(width: 120, height: 12, radius: 4),
+                const SizedBox(height: 8),
+                _block(width: 90, height: 16, radius: 4),
+                const SizedBox(height: 4),
+                _block(width: 140, height: 12, radius: 4),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _block({double? width, required double height, required double radius}) {
     return Container(
       width: width,
       height: height,

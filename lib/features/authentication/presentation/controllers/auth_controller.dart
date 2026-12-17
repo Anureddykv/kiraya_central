@@ -209,31 +209,22 @@ class AuthController extends GetxController {
     try {
       String? token = idToken;
       if (token == null) {
-        try {
-          final serverClientId = AppConfig.googleServerClientId;
-          final googleSignIn = GoogleSignIn(
-            serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
-          );
-          final account = await googleSignIn.signIn();
-          if (account == null) {
-            isLoading.value = false;
-            return false;
-          }
-          final auth = await account.authentication;
-          token = auth.idToken;
-          debugPrint('[GOOGLE SIGN IN SDK] Retrieved idToken: ${token != null && token.isNotEmpty ? "${token.substring(0, 10)}..." : "NULL"}');
-        } catch (e) {
-          debugPrint('[GOOGLE SIGN IN SDK ERROR] Failed to sign in with Google native SDK: $e');
-          errorMessage.value = 'Google sign in error: $e';
-          isLoading.value = false;
+        final serverClientId = AppConfig.googleServerClientId;
+        final googleSignIn = GoogleSignIn(
+          scopes: ['email', 'profile'],
+          serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+        );
+        final account = await googleSignIn.signIn();
+        if (account == null) {
           return false;
         }
+        final auth = await account.authentication;
+        token = auth.idToken;
       }
 
       if (token == null || token.isEmpty) {
         errorMessage.value =
-            'Google ID token not returned. Please configure Google Web Client ID (serverClientId).';
-        isLoading.value = false;
+            'Google ID token not returned. Please check Google Web Client ID.';
         return false;
       }
 
@@ -243,6 +234,7 @@ class AuthController extends GetxController {
       currentUser.value = res.user.toEntity(role: selectedRole.value);
       return true;
     } catch (e) {
+      debugPrint('[GOOGLE SIGN IN ERROR] $e');
       errorMessage.value = e.toString().replaceAll('Exception: ', '');
       return false;
     } finally {

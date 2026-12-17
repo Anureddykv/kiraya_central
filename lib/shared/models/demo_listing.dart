@@ -27,6 +27,17 @@ class DemoListing {
       'Power Backup',
       'Water Supply',
     ],
+    this.images = const [],
+    this.videos = const [],
+    this.videoLink,
+    this.telephone,
+    this.isVerified = false,
+    this.verifiedNote,
+    this.latitude,
+    this.longitude,
+    this.streetAddress,
+    this.state,
+    this.zip,
   });
 
   final String id;
@@ -36,6 +47,7 @@ class DemoListing {
   final String priceLabel;
   final String meta;
   final String image;
+  final List<String> images;
   final String badge;
   final bool isSale;
   final String baths;
@@ -45,8 +57,25 @@ class DemoListing {
   final String parking;
   final String description;
   final List<String> amenities;
+  final List<String> videos;
+  final String? videoLink;
+  final String? telephone;
+  final bool isVerified;
+  final String? verifiedNote;
+  final double? latitude;
+  final double? longitude;
+  final String? streetAddress;
+  final String? state;
+  final String? zip;
 
   String get locationLine => '$locality, $city';
+
+  String get fullAddress => [
+        if (streetAddress != null && streetAddress!.isNotEmpty) streetAddress!,
+        if (city.isNotEmpty) city,
+        if (state != null && state!.isNotEmpty) state!,
+        if (zip != null && zip!.isNotEmpty) 'PIN: $zip',
+      ].join(', ');
 
   static String formatPrice(num price, {bool isSale = false}) {
     if (isSale) {
@@ -93,15 +122,35 @@ class DemoListing {
 
     // Format images
     final rawImages = json['images'];
-    String imageUrl = '';
-    if (rawImages is List && rawImages.isNotEmpty) {
-      final imgName = rawImages.first.toString();
-      if (imgName.isNotEmpty) {
-        imageUrl = imgName.startsWith('http')
+    List<String> imageUrls = [];
+    if (rawImages is List) {
+      imageUrls = rawImages.map((img) {
+        final imgName = img.toString();
+        return imgName.startsWith('http')
             ? imgName
             : '${AppConfig.productionUrl}/images/listing/$imgName';
-      }
+      }).toList();
     }
+    final primaryImage = imageUrls.isNotEmpty ? imageUrls.first : AppAssets.kondapur;
+
+    // Format videos
+    final rawVideos = json['videos'];
+    List<String> videoUrls = [];
+    if (rawVideos is List) {
+      videoUrls = rawVideos.map((v) => v.toString()).toList();
+    }
+    final videoLink = json['videoLink']?.toString();
+
+    final isVerified = json['isVerified'] == true ||
+        json['isVerified'] == 1 ||
+        json['isVerified'].toString().toLowerCase() == 'true';
+    final verifiedNote = json['verifiedNote']?.toString();
+    final telephone = json['telephone']?.toString();
+    final latitude = double.tryParse(json['latitude']?.toString() ?? '');
+    final longitude = double.tryParse(json['longitude']?.toString() ?? '');
+    final streetAddress = json['streetAddress']?.toString() ?? json['location']?.toString();
+    final state = json['state']?.toString();
+    final zip = json['zip']?.toString();
 
     // Format meta (BHK & Area)
     final bedsStr = json['beds']?.toString().trim() ?? '';
@@ -125,7 +174,8 @@ class DemoListing {
       city: json['city']?.toString() ?? '',
       priceLabel: priceText,
       meta: metaText,
-      image: imageUrl,
+      image: primaryImage,
+      images: imageUrls.isNotEmpty ? imageUrls : [primaryImage],
       badge: isSale ? 'For sale' : 'For rent',
       isSale: isSale,
       baths: json['baths']?.toString() ?? json['bathroom']?.toString() ?? '',
@@ -139,170 +189,16 @@ class DemoListing {
       amenities: json['amenities'] != null && json['amenities'] is List
           ? (json['amenities'] as List).map((e) => e.toString()).toList()
           : const [],
+      videos: videoUrls,
+      videoLink: videoLink,
+      telephone: telephone,
+      isVerified: isVerified,
+      verifiedNote: verifiedNote,
+      latitude: latitude,
+      longitude: longitude,
+      streetAddress: streetAddress,
+      state: state,
+      zip: zip,
     );
   }
-}
-
-const demoListings = [
-  DemoListing(
-    id: '1',
-    title: '3 BHK Apartment, Kondapur',
-    locality: 'Kondapur',
-    city: 'Hyderabad',
-    priceLabel: '₹30,000/month',
-    meta: '3 BHK · 1,500 sq ft',
-    image: AppAssets.kondapur,
-    badge: 'For rent',
-    isSale: false,
-    description: 'Located in Kondapur on the high-tension road area.',
-  ),
-  DemoListing(
-    id: '2',
-    title: '3 BHK Apartment, Marredpally',
-    locality: 'Marredpally',
-    city: 'Hyderabad',
-    priceLabel: '₹30,000/month',
-    meta: '3 BHK · 1,500 sq ft · Semi-Furnished',
-    image: AppAssets.marredpally,
-    badge: 'For rent',
-    isSale: false,
-  ),
-  DemoListing(
-    id: '3',
-    title: '3 BHK Apartment, Maredpally',
-    locality: 'Maredpally',
-    city: 'Hyderabad',
-    priceLabel: '₹30,000/month',
-    meta: '3 BHK · 1,800 sq ft · Furnished',
-    image: AppAssets.maredpally,
-    badge: 'For rent',
-    isSale: false,
-    sqft: '1,800',
-    furnishing: 'Furnished',
-  ),
-  DemoListing(
-    id: '4',
-    title: '3 BHK Apartment, Marredpally',
-    locality: 'Marredpally',
-    city: 'Hyderabad',
-    priceLabel: '₹30,000/month',
-    meta: '3 BHK · 1,800 sq ft · Semi-Furnished',
-    image: AppAssets.marredpally2,
-    badge: 'For rent',
-    isSale: false,
-    sqft: '1,800',
-  ),
-  DemoListing(
-    id: '5',
-    title: '2 BHK Apartment, Hitech City',
-    locality: 'Hitech City',
-    city: 'Hyderabad',
-    priceLabel: '₹50,000/month',
-    meta: '2 BHK · 1,500 sq ft · Semi-Furnished',
-    image: AppAssets.maredpally,
-    badge: 'For rent',
-    isSale: false,
-  ),
-  DemoListing(
-    id: '6',
-    title: '1 BHK Flat, Madhapur',
-    locality: 'Madhapur',
-    city: 'Hyderabad',
-    priceLabel: '₹18,000/month',
-    meta: '1 BHK · 650 sq ft · Unfurnished',
-    image: AppAssets.madhapur,
-    badge: 'For rent',
-    isSale: false,
-    baths: '1',
-    sqft: '650',
-    furnishing: 'Unfurnished',
-  ),
-  DemoListing(
-    id: '7',
-    title: '2 BHK Apartment, Gachibowli',
-    locality: 'Gachibowli',
-    city: 'Hyderabad',
-    priceLabel: '₹32,000/month',
-    meta: '2 BHK · 1,250 sq ft · Semi-Furnished',
-    image: AppAssets.gachibowli,
-    badge: 'For rent',
-    isSale: false,
-    baths: '2',
-    sqft: '1,250',
-  ),
-  DemoListing(
-    id: '8',
-    title: 'Penthouse, Habsiguda',
-    locality: 'Habsiguda',
-    city: 'Hyderabad',
-    priceLabel: '₹10,000/month',
-    meta: '1 BHK · 1,000 sq ft · Unfurnished',
-    image: AppAssets.habsiguda,
-    badge: 'For rent',
-    isSale: false,
-    baths: '1',
-    sqft: '1,000',
-    furnishing: 'Unfurnished',
-  ),
-  DemoListing(
-    id: '9',
-    title: '2 BHK Apartment, Hyderabad',
-    locality: 'Hyderabad',
-    city: 'Hyderabad',
-    priceLabel: '₹9,000/month',
-    meta: '2 BHK · 1,200 sq ft · Unfurnished',
-    image: AppAssets.gachibowli,
-    badge: 'For rent',
-    isSale: false,
-    baths: '2',
-    sqft: '1,200',
-    furnishing: 'Unfurnished',
-  ),
-  DemoListing(
-    id: '10',
-    title: '2 BHK Apartment, Bengaluru',
-    locality: 'Hemaganga Residency',
-    city: 'Bengaluru',
-    priceLabel: '₹2,334/month',
-    meta: '2 BHK · 1,200 sq ft · Unfurnished',
-    image: AppAssets.habsiguda,
-    badge: 'For rent',
-    isSale: false,
-    baths: '2',
-    sqft: '1,200',
-    furnishing: 'Unfurnished',
-  ),
-  DemoListing(
-    id: 'sale-1',
-    title: '3 BHK Premium Apartment, Kondapur',
-    locality: 'Kondapur',
-    city: 'Hyderabad, Telangana',
-    priceLabel: '₹1.45 Cr',
-    meta: '3 BHK · 1,850 sq ft',
-    image: AppAssets.premiumKondapur,
-    badge: 'For sale',
-    isSale: true,
-    baths: '3',
-    sqft: '1,850',
-    furnishing: 'Furnished',
-    yearBuilt: '2021',
-    parking: '2 space(s)',
-    description:
-        'Fully furnished 3 BHK in a premium gated community: Italian marble living room, dining area, three balconies with city views and designer bathrooms. Clubhouse, pool and gym. Ready to move.',
-    amenities: [
-      'Air Conditioning',
-      'Refrigerator',
-      'Swimming Pool',
-      'Gym',
-      'Clubhouse',
-      'Car Parking',
-    ],
-  ),
-];
-
-DemoListing listingById(String id) {
-  return demoListings.firstWhere(
-    (item) => item.id == id,
-    orElse: () => demoListings.first,
-  );
 }

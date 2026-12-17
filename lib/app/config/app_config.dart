@@ -48,7 +48,7 @@ class AppConfig {
   static const String googleMapsApiKey = 'AIzaSyCUx1T2kLuXplnrMFyPO6Z2AVr8tX6wB9Q';
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
+    defaultValue: '116431665165-bqmlnjblkee9pu9pj1d9g5lv4eu958k4.apps.googleusercontent.com',
   );
 
   String get registerUrl => '$baseUrl/api/register';

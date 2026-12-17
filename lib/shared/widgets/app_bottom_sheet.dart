@@ -85,7 +85,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         runSpacing: 8,
                         children: [
                           for (final t
-                              in PropertySearchController.propertyTypes)
+                              in search.propertyTypes)
                             _filterChip(
                               label: t,
                               selected:
@@ -134,7 +134,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         runSpacing: 8,
                         children: [
                           for (final f
-                              in PropertySearchController.furnishingOptions)
+                              in search.furnishingOptions)
                             _filterChip(
                               label: f,
                               selected: search.selectedFurnishing.value == f,

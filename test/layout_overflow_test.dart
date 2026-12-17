@@ -17,6 +17,20 @@ import 'package:kiraya_central/features/search/presentation/screens/search_resul
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 
+const testListing = DemoListing(
+  id: '1',
+  title: 'Test Listing',
+  locality: 'Kondapur',
+  city: 'Hyderabad',
+  priceLabel: '₹30,000/month',
+  meta: '3 BHK · 1,500 sq ft',
+  image: 'https://www.kirayacentral.com/images/listing/test.jpg',
+  badge: 'For rent',
+  isSale: false,
+  description: 'Test description',
+  telephone: '+919876543210',
+);
+
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -110,7 +124,7 @@ void main() {
         (tester) async {
       await pumpAtSize(
         tester,
-        PropertyDetailsBody(listing: demoListings.last),
+        PropertyDetailsBody(listing: testListing),
         size,
       );
       expect(find.text('Call'), findsOneWidget);

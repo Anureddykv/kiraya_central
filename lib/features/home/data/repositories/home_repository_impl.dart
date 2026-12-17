@@ -13,14 +13,8 @@ class HomeRepositoryImpl {
     int perPage = 5,
   }) async {
     final type = isSale ? 'sell' : 'rent';
-    try {
-      debugPrint('[HOME REPO] Fetching New Listings ($type, perPage: $perPage)...');
-      final result = await _remoteDataSource.getNewListings(type: type, perPage: perPage);
-      if (result.isNotEmpty) return result;
-    } catch (e) {
-      debugPrint('[HOME REPO] New Listings remote call failed ($e). Using local fallback listings.');
-    }
-    return demoListings.where((item) => isSale ? item.isSale : !item.isSale).toList();
+    debugPrint('[HOME REPO] Fetching New Listings ($type, perPage: $perPage)...');
+    return await _remoteDataSource.getNewListings(type: type, perPage: perPage);
   }
 
   Future<List<DemoListing>> getNearYouListings({
@@ -29,17 +23,11 @@ class HomeRepositoryImpl {
     int perPage = 5,
   }) async {
     final type = isSale ? 'sell' : 'rent';
-    try {
-      debugPrint('[HOME REPO] Fetching Near You Listings ($cityOrLocality, $type, perPage: $perPage)...');
-      final result = await _remoteDataSource.getNearYouListings(
-        near: cityOrLocality,
-        type: type,
-        perPage: perPage,
-      );
-      if (result.isNotEmpty) return result;
-    } catch (e) {
-      debugPrint('[HOME REPO] Near You remote call failed ($e). Using local fallback listings.');
-    }
-    return demoListings.where((item) => isSale ? item.isSale : !item.isSale).toList();
+    debugPrint('[HOME REPO] Fetching Near You Listings ($cityOrLocality, $type, perPage: $perPage)...');
+    return await _remoteDataSource.getNearYouListings(
+      near: cityOrLocality,
+      type: type,
+      perPage: perPage,
+    );
   }
 }

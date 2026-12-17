@@ -5,6 +5,7 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class HorizontalListingCard extends StatelessWidget {
   const HorizontalListingCard({
@@ -37,7 +38,7 @@ class HorizontalListingCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(listing.image, fit: BoxFit.cover),
+                  AppNetworkImage(imageUrl: listing.image, fit: BoxFit.cover),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -124,7 +125,7 @@ class VerticalListingCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(listing.image, fit: BoxFit.cover),
+                  AppNetworkImage(imageUrl: listing.image, fit: BoxFit.cover),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -199,8 +200,8 @@ class CompactListingRow extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Image.asset(
-                listing.image,
+              child: AppNetworkImage(
+                imageUrl: listing.image,
                 width: 80,
                 height: 80,
                 fit: BoxFit.cover,

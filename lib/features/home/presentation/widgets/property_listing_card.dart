@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class PropertyListingCard extends StatelessWidget {
   const PropertyListingCard({
@@ -34,8 +35,8 @@ class PropertyListingCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                Image.asset(
-                  listing.image,
+                AppNetworkImage(
+                  imageUrl: listing.image,
                   height: 160,
                   width: double.infinity,
                   fit: BoxFit.cover,

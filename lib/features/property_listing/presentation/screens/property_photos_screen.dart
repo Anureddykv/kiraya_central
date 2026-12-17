@@ -8,6 +8,7 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/widgets/listing_wizard_scaffold.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class PropertyPhotosScreen extends StatelessWidget {
   const PropertyPhotosScreen({super.key});
@@ -67,8 +68,8 @@ class PropertyPhotosScreen extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          child: Image.asset(
-                            photos[i],
+                          child: AppNetworkImage(
+                            imageUrl: photos[i],
                             width: 72,
                             height: 72,
                             fit: BoxFit.cover,

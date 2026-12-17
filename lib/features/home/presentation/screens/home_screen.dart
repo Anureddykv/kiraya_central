@@ -8,6 +8,8 @@ import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/home/presentation/controllers/home_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -291,59 +293,85 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
               SectionHeader(
                 title: 'New listings',
-                onSeeAll: () => context.push(RoutePaths.searchResults),
+                onSeeAll: () {
+                  final targetType = controller.isRent.value ? AppStrings.rent : AppStrings.buy;
+                  Get.delete<PropertySearchController>(force: true);
+                  Get.put(PropertySearchController(initialListingType: targetType));
+                  context.push(RoutePaths.searchResults);
+                },
               ),
               const SizedBox(height: 12),
               SizedBox(
                 height: 265,
-                child: listings.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No matching listings for $category',
-                          style: AppTextStyles.muted14,
-                        ),
-                      )
-                    : ListView.separated(
+                child: controller.isLoading.value && listings.isEmpty
+                    ? ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         scrollDirection: Axis.horizontal,
-                        itemCount: listings.length,
+                        itemCount: 3,
                         separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (context, i) {
-                          final item = listings[i];
-                          return HorizontalListingCard(
-                            listing: item,
-                            onTap: () => context.push(
-                              item.isSale
-                                  ? '/property/sale/${item.id}'
-                                  : '/property/rent/${item.id}',
+                        itemBuilder: (_, _) => const HorizontalListingCardSkeleton(),
+                      )
+                    : listings.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No matching listings for $category',
+                              style: AppTextStyles.muted14,
                             ),
-                          );
-                        },
-                      ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: listings.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 12),
+                            itemBuilder: (context, i) {
+                              final item = listings[i];
+                              return HorizontalListingCard(
+                                listing: item,
+                                onTap: () => context.push(
+                                  item.isSale
+                                      ? '/property/sale/${item.id}'
+                                      : '/property/rent/${item.id}',
+                                ),
+                              );
+                            },
+                          ),
               ),
               const SizedBox(height: 20),
               SectionHeader(
                 title: 'Near you',
-                onSeeAll: () => context.push(RoutePaths.searchResults),
+                onSeeAll: () {
+                  final targetType = controller.isRent.value ? AppStrings.rent : AppStrings.buy;
+                  Get.delete<PropertySearchController>(force: true);
+                  Get.put(PropertySearchController(initialListingType: targetType));
+                  context.push(RoutePaths.searchResults);
+                },
               ),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    for (final item in nearYou) ...[
-                      CompactListingRow(
-                        listing: item,
-                        onTap: () => context.push(
-                          item.isSale
-                              ? '/property/sale/${item.id}'
-                              : '/property/rent/${item.id}',
-                        ),
+                child: controller.isLoading.value && nearYou.isEmpty
+                    ? Column(
+                        children: const [
+                          CompactListingRowSkeleton(),
+                          SizedBox(height: 12),
+                          CompactListingRowSkeleton(),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          for (final item in nearYou) ...[
+                            CompactListingRow(
+                              listing: item,
+                              onTap: () => context.push(
+                                item.isSale
+                                    ? '/property/sale/${item.id}'
+                                    : '/property/rent/${item.id}',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                  ],
-                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

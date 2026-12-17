@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class PropertyImageGallery extends StatelessWidget {
   const PropertyImageGallery({
@@ -29,8 +30,8 @@ class PropertyImageGallery extends StatelessWidget {
             controller: pageController,
             itemCount: images.length,
             onPageChanged: onPageChanged,
-            itemBuilder: (_, index) => Image.asset(
-              images[index],
+            itemBuilder: (_, index) => AppNetworkImage(
+              imageUrl: images[index],
               fit: BoxFit.cover,
             ),
           ),
@@ -77,7 +78,9 @@ class PropertyImageGallery extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.full),
               ),
               child: Text(
-                isSale ? '1/1' : '${currentIndex + 1}/12',
+                images.length <= 1
+                    ? '1/1'
+                    : '${currentIndex + 1}/${images.length}',
                 style: AppTextStyles.caption.copyWith(color: AppColors.surface),
               ),
             ),

@@ -1,23 +1,71 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
-import 'package:kiraya_central/features/search/presentation/widgets/property_map_marker.dart';
+import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_sheet.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
-class PropertyMapScreen extends StatelessWidget {
+class PropertyMapScreen extends StatefulWidget {
   const PropertyMapScreen({super.key});
+
+  @override
+  State<PropertyMapScreen> createState() => _PropertyMapScreenState();
+}
+
+class _PropertyMapScreenState extends State<PropertyMapScreen> {
+  GoogleMapController? _mapController;
+
+  LatLng _calculateMapCenter(List<DemoListing> listings) {
+    if (listings.isEmpty) return const LatLng(17.3850, 78.4867);
+    double sumLat = 0;
+    double sumLng = 0;
+    int count = 0;
+    for (final l in listings) {
+      final lat = l.latitude ?? (17.3850 + ((l.id.hashCode % 100) - 50) * 0.003);
+      final lng = l.longitude ?? (78.4867 + (((l.id.hashCode ~/ 100) % 100) - 50) * 0.003);
+      sumLat += lat;
+      sumLng += lng;
+      count++;
+    }
+    if (count == 0) return const LatLng(17.3850, 78.4867);
+    return LatLng(sumLat / count, sumLng / count);
+  }
+
+  void _fitMarkers(Set<Marker> markers) {
+    if (_mapController == null || markers.isEmpty) return;
+    double minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0;
+    for (final m in markers) {
+      if (m.position.latitude < minLat) minLat = m.position.latitude;
+      if (m.position.latitude > maxLat) maxLat = m.position.latitude;
+      if (m.position.longitude < minLng) minLng = m.position.longitude;
+      if (m.position.longitude > maxLng) maxLng = m.position.longitude;
+    }
+    try {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(minLat - 0.02, minLng - 0.02),
+            northeast: LatLng(maxLat + 0.02, maxLng + 0.02),
+          ),
+          64,
+        ),
+      );
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final search = findOrPutController(() => PropertySearchController());
     final profile = findOrPutController(() => ProfileController());
+    final selectedListing = Rxn<DemoListing>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -28,13 +76,38 @@ class PropertyMapScreen extends StatelessWidget {
           final isAndroid = profile.isAndroidPlatform;
           final locality = search.selectedLocality.value;
           final listings = search.results;
-          final countLabel = search.query.value.isEmpty &&
-                  (locality == null || locality == AppStrings.hyderabad) &&
-                  search.listingTypeFilter.value == AppStrings.rent &&
-                  search.selectedPropertyTypes.isEmpty &&
-                  search.selectedBhk.value == null
-              ? '11 ${AppStrings.homes}'
-              : '${listings.length} ${AppStrings.homes}';
+          final total = search.totalCount.value;
+          final countLabel = total > 0 ? '$total homes' : '${listings.length} homes';
+          final pinnedCount = listings.length;
+
+          final Set<Marker> markers = {};
+          for (final listing in listings) {
+            final lat = listing.latitude ?? (17.3850 + ((listing.id.hashCode % 100) - 50) * 0.003);
+            final lng = listing.longitude ?? (78.4867 + (((listing.id.hashCode ~/ 100) % 100) - 50) * 0.003);
+            final latLng = LatLng(lat, lng);
+
+            markers.add(
+              Marker(
+                markerId: MarkerId(listing.id),
+                position: latLng,
+                infoWindow: InfoWindow(
+                  title: listing.priceLabel,
+                  snippet: listing.title,
+                ),
+                onTap: () {
+                  selectedListing.value = listing;
+                },
+              ),
+            );
+          }
+
+          final dynamicCenter = _calculateMapCenter(listings);
+
+          if (markers.isNotEmpty && _mapController != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _fitMarkers(markers);
+            });
+          }
 
           return Column(
             children: [
@@ -173,37 +246,58 @@ class PropertyMapScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.ink,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    child: Text(
+                      '$pinnedCount of $countLabel',
+                      style: AppTextStyles.caption.copyWith(color: AppColors.surface, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
               Expanded(
                 child: Stack(
                   children: [
-                    Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.location_on_outlined,
-                              color: AppColors.muted),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${AppStrings.mapView} · ${locality ?? AppStrings.hyderabad}',
-                            style: AppTextStyles.muted14,
-                          ),
-                        ],
+                    GoogleMap(
+                      initialCameraPosition: CameraPosition(
+                        target: dynamicCenter,
+                        zoom: 12,
                       ),
+                      markers: markers,
+                      myLocationEnabled: false,
+                      myLocationButtonEnabled: false,
+                      zoomControlsEnabled: true,
+                      onMapCreated: (controller) {
+                        _mapController = controller;
+                        _fitMarkers(markers);
+                      },
                     ),
-                    const Positioned(
-                        left: 48, top: 80, child: PropertyMapMarker(priceLabel: '₹30k')),
-                    const Positioned(
-                        right: 56, top: 64, child: PropertyMapMarker(priceLabel: '₹30k')),
-                    const Positioned(
-                        left: 80, top: 180, child: PropertyMapMarker(priceLabel: '₹30k')),
-                    const Positioned(
-                        right: 40, top: 200, child: PropertyMapMarker(priceLabel: '₹50k')),
-                    const Positioned(
-                      bottom: 120,
-                      left: 0,
-                      right: 0,
-                      child: Center(child: PropertyMapMarker(priceLabel: '₹30k')),
-                    ),
+                    if (selectedListing.value != null)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 16,
+                        child: _PropertyPreviewCard(
+                          listing: selectedListing.value!,
+                          onClose: () => selectedListing.value = null,
+                          onTap: () {
+                            final listing = selectedListing.value!;
+                            context.push(
+                              listing.isSale
+                                  ? '/property/sale/${listing.id}'
+                                  : '/property/rent/${listing.id}',
+                            );
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -239,6 +333,93 @@ class PropertyMapScreen extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.medium14.copyWith(color: textColor),
+      ),
+    );
+  }
+}
+
+class _PropertyPreviewCard extends StatelessWidget {
+  const _PropertyPreviewCard({
+    required this.listing,
+    required this.onClose,
+    required this.onTap,
+  });
+
+  final DemoListing listing;
+  final VoidCallback onClose;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: AppNetworkImage(
+                imageUrl: listing.image,
+                width: 72,
+                height: 72,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          listing.priceLabel,
+                          style: AppTextStyles.body14.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: onClose,
+                        child: const Icon(Icons.close, size: 18, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    listing.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    listing.meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'View details →',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.badge,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

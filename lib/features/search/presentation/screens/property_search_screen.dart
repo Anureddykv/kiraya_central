@@ -17,7 +17,6 @@ class PropertySearchScreen extends StatelessWidget {
   const PropertySearchScreen({super.key});
 
   static const _recent = PropertySearchController.defaultRecentSearches;
-  static const _localities = PropertySearchController.popularLocalities;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +31,7 @@ class PropertySearchScreen extends StatelessWidget {
         child: Obx(() {
           final isAndroid = profile.isAndroidPlatform;
           final recent = search.recentSearches;
+          final localities = search.popularLocalities;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
@@ -87,7 +87,7 @@ class PropertySearchScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SearchFilterChips(
-                localities: _localities,
+                localities: localities,
                 onSelect: (place) {
                   search.selectLocality(place);
                   context.push(RoutePaths.searchResults);

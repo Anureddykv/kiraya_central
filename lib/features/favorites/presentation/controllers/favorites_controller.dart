@@ -2,10 +2,8 @@ import 'package:get/get.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class FavoritesController extends GetxController {
-  final savedIds = <String>{'1', '2', '3'}.obs;
-
-  List<DemoListing> get savedListings =>
-      demoListings.where((item) => savedIds.contains(item.id)).toList();
+  final savedIds = <String>{}.obs;
+  final savedListings = <DemoListing>[].obs;
 
   int get savedCount => savedIds.length;
 

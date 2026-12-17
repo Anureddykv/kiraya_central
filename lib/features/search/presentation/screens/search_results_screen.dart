@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
-import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
@@ -15,8 +14,37 @@ import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
 import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
-class SearchResultsScreen extends StatelessWidget {
+class SearchResultsScreen extends StatefulWidget {
   const SearchResultsScreen({super.key});
+
+  @override
+  State<SearchResultsScreen> createState() => _SearchResultsScreenState();
+}
+
+class _SearchResultsScreenState extends State<SearchResultsScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      final search = findOrPutController(() => PropertySearchController());
+      if (search.hasMore && !search.isLoadingMore.value) {
+        search.loadNextPage();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,15 +60,8 @@ class SearchResultsScreen extends StatelessWidget {
           final isAndroid = profile.isAndroidPlatform;
           final listings = search.results;
           final locality = search.selectedLocality.value;
-          final countLabel = search.query.value.isEmpty &&
-                  (locality == null || locality == 'Hyderabad') &&
-                  search.listingTypeFilter.value == AppStrings.rent &&
-                  search.selectedPropertyTypes.isEmpty &&
-                  search.selectedBhk.value == null &&
-                  search.selectedFurnishing.value == null &&
-                  search.selectedBathrooms.value == null
-              ? '11 homes'
-              : '${listings.length} homes';
+          final total = search.totalCount.value;
+          final countLabel = total > 0 ? '$total homes' : '${listings.length} homes';
 
           return Column(
             children: [
@@ -170,12 +191,30 @@ class SearchResultsScreen extends StatelessWidget {
                                 onAction: search.clearAllFilters,
                               )
                             : ListView.separated(
+                                controller: _scrollController,
                                 padding:
                                     const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                                itemCount: listings.length,
+                                itemCount: search.hasMore
+                                    ? listings.length + 1
+                                    : listings.length,
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(height: 12),
                                 itemBuilder: (context, i) {
+                                  if (i >= listings.length) {
+                                    return const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 16),
+                                      child: Center(
+                                        child: SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
                                   final item = listings[i];
                                   return VerticalListingCard(
                                     listing: item,

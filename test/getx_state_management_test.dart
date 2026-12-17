@@ -33,6 +33,20 @@ import 'package:kiraya_central/features/splash/presentation/controllers/splash_c
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 
+const testListing = DemoListing(
+  id: '1',
+  title: 'Test Listing',
+  locality: 'Kondapur',
+  city: 'Hyderabad',
+  priceLabel: '₹30,000/month',
+  meta: '3 BHK · 1,500 sq ft',
+  image: 'https://www.kirayacentral.com/images/listing/test.jpg',
+  badge: 'For rent',
+  isSale: false,
+  description: 'Test description',
+  telephone: '+919876543210',
+);
+
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -159,8 +173,8 @@ void main() {
     final profile = Get.find<ProfileController>();
     final initialVisits = profile.visitRequests.length;
 
-    details.scheduleVisit(demoListings.first);
-    expect(details.isVisitScheduled(demoListings.first.id), isTrue);
+    details.scheduleVisit(testListing);
+    expect(details.isVisitScheduled(testListing.id), isTrue);
     expect(profile.visitRequests.length, initialVisits + 1);
   });
 
@@ -189,7 +203,7 @@ void main() {
                   ),
                   ElevatedButton(
                     onPressed: () =>
-                        details.shareProperty(demoListings.first, context),
+                        details.shareProperty(testListing, context),
                     child: const Text('Test Share'),
                   ),
                 ],
@@ -321,7 +335,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: PropertyDetailsBody(listing: demoListings.first),
+        home: PropertyDetailsBody(listing: testListing),
       ),
     );
     await tester.pumpAndSettle();
