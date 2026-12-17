@@ -9,11 +9,13 @@ class OtpInputField extends StatefulWidget {
     required this.onChanged,
     this.hasError = false,
     this.code,
+    this.enabled = true,
   });
 
   final ValueChanged<String> onChanged;
   final bool hasError;
   final String? code;
+  final bool enabled;
 
   @override
   State<OtpInputField> createState() => _OtpInputFieldState();
@@ -107,6 +109,7 @@ class _OtpInputFieldState extends State<OtpInputField> {
                   child: TextField(
                     controller: _controllers[i],
                     focusNode: _nodes[i],
+                    enabled: widget.enabled,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.h1.copyWith(fontSize: 20, height: 1),
                     keyboardType: TextInputType.number,

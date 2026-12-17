@@ -6,11 +6,15 @@ class SocialLoginButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.enabled = true,
+    this.loading = false,
     this.icon = Icons.g_mobiledata,
   });
 
   final String label;
   final VoidCallback onPressed;
+  final bool enabled;
+  final bool loading;
   final IconData icon;
 
   @override
@@ -21,6 +25,8 @@ class SocialLoginButton extends StatelessWidget {
       icon: icon,
       iconSize: 22,
       height: 54,
+      enabled: enabled,
+      loading: loading,
       onPressed: onPressed,
     );
   }

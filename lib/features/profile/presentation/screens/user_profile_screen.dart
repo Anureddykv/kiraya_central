@@ -33,8 +33,10 @@ class UserProfileScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [
-              Text(AppStrings.profile,
-                  style: AppTextStyles.display.copyWith(fontSize: 24)),
+              Text(
+                AppStrings.profile,
+                style: AppTextStyles.display.copyWith(fontSize: 24),
+              ),
               const SizedBox(height: 16),
               ProfileHeader(
                 title: displayName,
@@ -48,7 +50,10 @@ class UserProfileScreen extends StatelessWidget {
                   const Spacer(),
                   GestureDetector(
                     onTap: () => context.push(RoutePaths.listingType),
-                    child: Text(AppStrings.postNew, style: AppTextStyles.muted14),
+                    child: Text(
+                      AppStrings.postNew,
+                      style: AppTextStyles.muted14,
+                    ),
                   ),
                 ],
               ),
@@ -93,17 +98,23 @@ class UserProfileScreen extends StatelessWidget {
                   ),
                   ProfileMenuItem(
                     label: AppStrings.language,
-                    trailing: Text(profile.language.value,
-                        style: AppTextStyles.muted14),
+                    trailing: Text(
+                      profile.language.value,
+                      style: AppTextStyles.muted14,
+                    ),
                   ),
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(AppStrings.prototypePlatform,
-                              style: AppTextStyles.body14),
+                          child: Text(
+                            AppStrings.prototypePlatform,
+                            style: AppTextStyles.body14,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Container(
@@ -140,10 +151,7 @@ class UserProfileScreen extends StatelessWidget {
                     label: AppStrings.helpAndContact,
                     onTap: () {},
                   ),
-                  ProfileMenuItem(
-                    label: AppStrings.termsOfUse,
-                    onTap: () {},
-                  ),
+                  ProfileMenuItem(label: AppStrings.termsOfUse, onTap: () {}),
                   ProfileMenuItem(
                     label: AppStrings.privacyPolicy,
                     onTap: () {},
@@ -158,8 +166,8 @@ class UserProfileScreen extends StatelessWidget {
                   onPressed: () async {
                     final confirmed = await showLogoutConfirmDialog(context);
                     if (confirmed && context.mounted) {
-                      auth.logout();
-                      context.go(RoutePaths.guestProfile);
+                      await auth.logout();
+                      if (context.mounted) context.go(RoutePaths.login);
                     }
                   },
                   style: OutlinedButton.styleFrom(
@@ -274,7 +282,7 @@ class UserProfileScreen extends StatelessWidget {
         ),
         child: Text(
           label,
-        style: AppTextStyles.caption.copyWith(
+          style: AppTextStyles.caption.copyWith(
             color: selected ? AppColors.ink : AppColors.muted,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),

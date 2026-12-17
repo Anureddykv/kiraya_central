@@ -1,24 +1,33 @@
 import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/core/network/api_client.dart';
+import 'package:kiraya_central/core/storage/secure_storage_service.dart';
 import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 
 class AuthController extends GetxController {
-  AuthController({AuthRepository? authRepository})
-      : _authRepository = authRepository ?? AuthRepositoryImpl();
+  AuthController({
+    AuthRepository? authRepository,
+    SecureStorageService? sessionStorage,
+  }) : _authRepository = authRepository ?? AuthRepositoryImpl(),
+       _sessionStorage = sessionStorage ?? SecureStorageService();
 
   final AuthRepository _authRepository;
+  final SecureStorageService _sessionStorage;
 
   final phoneNumber = '98765 43210'.obs;
   final otpCode = ''.obs;
   final resendSeconds = 30.obs;
   final isLoading = false.obs;
+  final isGoogleLoading = false.obs;
   final isLoggedIn = false.obs;
+  final requiresLogin = false.obs;
   final errorMessage = RxnString();
 
   final selectedRole = UserRole.tenantOrBuyer.obs;
@@ -35,10 +44,54 @@ class AuthController extends GetxController {
 
   bool get isOtpReady => otpCode.value.length == 6;
 
+  Future<bool> restoreSession() async {
+    final savedSession = await _sessionStorage.readAuthSession();
+    if (savedSession == null) return false;
+
+    Object? decodedSession;
+    try {
+      decodedSession = jsonDecode(savedSession);
+    } on FormatException {
+      return _expireSession();
+    }
+
+    if (decodedSession is! Map<String, dynamic>) {
+      return _expireSession();
+    }
+
+    final user = _userFromJson(decodedSession['user']);
+    final storedToken = decodedSession['token'];
+    if (user == null || (storedToken != null && storedToken is! String)) {
+      return _expireSession();
+    }
+
+    var restoredUser = user;
+    if (storedToken is String && storedToken.isNotEmpty) {
+      final refreshedSession = await _authRepository.refreshToken(storedToken);
+      if (refreshedSession == null || refreshedSession.token.isEmpty) {
+        return _expireSession();
+      }
+
+      restoredUser = refreshedSession.user.toEntity(role: user.role);
+      authToken.value = refreshedSession.token;
+      ApiClient.instance.setBearerToken(refreshedSession.token);
+      await _saveSession(restoredUser, token: refreshedSession.token);
+    } else {
+      authToken.value = null;
+      ApiClient.instance.setBearerToken(null);
+    }
+
+    currentUser.value = restoredUser;
+    isLoggedIn.value = true;
+    requiresLogin.value = false;
+    return true;
+  }
+
   String get maskedPhone {
     final digits = phoneNumber.value.replaceAll(RegExp(r'\D'), '');
-    final lastFour =
-        digits.length >= 4 ? digits.substring(digits.length - 4) : '3210';
+    final lastFour = digits.length >= 4
+        ? digits.substring(digits.length - 4)
+        : '3210';
     return '+91 ·· ····· $lastFour';
   }
 
@@ -97,10 +150,13 @@ class AuthController extends GetxController {
         email: emailInput,
         password: passwordInput,
       );
+      final user = res.user.toEntity(role: selectedRole.value);
+      await _saveSession(user, token: res.token);
       authToken.value = res.token;
       ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
-      currentUser.value = res.user.toEntity(role: selectedRole.value);
+      currentUser.value = user;
+      requiresLogin.value = false;
       return true;
     } catch (e) {
       errorMessage.value = e.toString().replaceAll('Exception: ', '');
@@ -168,38 +224,50 @@ class AuthController extends GetxController {
 
     errorMessage.value = null;
     isLoading.value = true;
+    late AppUser signedInUser;
     try {
-      final user = await _authRepository.verifyOtp(phoneNumber.value, otpCode.value);
-      isLoggedIn.value = true;
-      final resolvedName =
-          fullName.value.trim().isEmpty ? user.name : fullName.value.trim();
+      final user = await _authRepository.verifyOtp(
+        phoneNumber.value,
+        otpCode.value,
+      );
+      final resolvedName = fullName.value.trim().isEmpty
+          ? user.name
+          : fullName.value.trim();
       final formattedPhone = phoneNumber.value.trim().isEmpty
           ? user.phone
           : '+91 ${phoneNumber.value.trim()}';
-      currentUser.value = user.copyWith(
+      signedInUser = user.copyWith(
         name: resolvedName,
         phone: formattedPhone,
         email: email.value.trim().isEmpty ? user.email : email.value.trim(),
         role: selectedRole.value,
       );
-      _resendTimer?.cancel();
-      return true;
     } catch (_) {
-      isLoggedIn.value = true;
-      final resolvedName =
-          fullName.value.trim().isEmpty ? 'Raju' : fullName.value.trim();
+      final resolvedName = fullName.value.trim().isEmpty
+          ? 'Raju'
+          : fullName.value.trim();
       final formattedPhone = phoneNumber.value.trim().isEmpty
           ? '+91 98765 43210'
           : '+91 ${phoneNumber.value.trim()}';
-      currentUser.value = AppUser(
+      signedInUser = AppUser(
         id: 'user-1',
         name: resolvedName,
         phone: formattedPhone,
         email: email.value.trim().isEmpty ? null : email.value.trim(),
         role: selectedRole.value,
       );
+    }
+
+    try {
+      await _saveSession(signedInUser);
+      isLoggedIn.value = true;
+      currentUser.value = signedInUser;
+      requiresLogin.value = false;
       _resendTimer?.cancel();
       return true;
+    } catch (e) {
+      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      return false;
     } finally {
       isLoading.value = false;
     }
@@ -208,6 +276,7 @@ class AuthController extends GetxController {
   Future<bool> loginWithGoogle([String? idToken]) async {
     errorMessage.value = null;
     isLoading.value = true;
+    isGoogleLoading.value = true;
     try {
       String? token = idToken;
       if (token == null) {
@@ -231,16 +300,20 @@ class AuthController extends GetxController {
       }
 
       final res = await _authRepository.loginWithGoogle(token);
+      final user = res.user.toEntity(role: selectedRole.value);
+      await _saveSession(user, token: res.token);
       authToken.value = res.token;
       ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
-      currentUser.value = res.user.toEntity(role: selectedRole.value);
+      currentUser.value = user;
+      requiresLogin.value = false;
       return true;
     } catch (e) {
       debugPrint('[GOOGLE SIGN IN ERROR] $e');
       errorMessage.value = e.toString().replaceAll('Exception: ', '');
       return false;
     } finally {
+      isGoogleLoading.value = false;
       isLoading.value = false;
     }
   }
@@ -256,13 +329,13 @@ class AuthController extends GetxController {
       final fName = firstName.value.trim().isNotEmpty
           ? firstName.value.trim()
           : (fullName.value.trim().isNotEmpty
-              ? fullName.value.trim().split(' ').first
-              : 'User');
+                ? fullName.value.trim().split(' ').first
+                : 'User');
       final lName = lastName.value.trim().isNotEmpty
           ? lastName.value.trim()
           : (fullName.value.trim().contains(' ')
-              ? fullName.value.trim().split(' ').sublist(1).join(' ')
-              : '');
+                ? fullName.value.trim().split(' ').sublist(1).join(' ')
+                : '');
 
       await _authRepository.register(
         firstName: fName,
@@ -272,14 +345,17 @@ class AuthController extends GetxController {
             ? password.value.trim()
             : 'Password123!',
       );
-      isLoggedIn.value = true;
-      currentUser.value = AppUser(
+      final user = AppUser(
         id: 'user-1049',
         name: '$fName $lName'.trim(),
         phone: phoneNumber.value,
         email: email.value.trim(),
         role: selectedRole.value,
       );
+      await _saveSession(user);
+      isLoggedIn.value = true;
+      currentUser.value = user;
+      requiresLogin.value = false;
       return true;
     } catch (e) {
       errorMessage.value = e.toString().replaceAll('Exception: ', '');
@@ -293,7 +369,8 @@ class AuthController extends GetxController {
     await requestOtp();
   }
 
-  void logout() {
+  Future<void> logout() async {
+    await _sessionStorage.clearAuthSession();
     _resendTimer?.cancel();
     ApiClient.instance.setBearerToken(null);
     isLoggedIn.value = false;
@@ -301,6 +378,57 @@ class AuthController extends GetxController {
     otpCode.value = '';
     errorMessage.value = null;
     currentUser.value = null;
+    requiresLogin.value = true;
+  }
+
+  Future<bool> _expireSession() async {
+    await _sessionStorage.clearAuthSession();
+    ApiClient.instance.setBearerToken(null);
+    authToken.value = null;
+    currentUser.value = null;
+    isLoggedIn.value = false;
+    requiresLogin.value = true;
+    return false;
+  }
+
+  Future<void> _saveSession(AppUser user, {String? token}) {
+    return _sessionStorage.writeAuthSession(
+      jsonEncode({
+        'token': token,
+        'user': {
+          'id': user.id,
+          'name': user.name,
+          'phone': user.phone,
+          'email': user.email,
+          'role': user.role.name,
+        },
+      }),
+    );
+  }
+
+  AppUser? _userFromJson(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+
+    final id = value['id'];
+    final name = value['name'];
+    final phone = value['phone'];
+    final email = value['email'];
+    if (id is! String ||
+        name is! String ||
+        phone is! String ||
+        (email != null && email is! String)) {
+      return null;
+    }
+
+    return AppUser(
+      id: id,
+      name: name,
+      phone: phone,
+      email: email is String ? email : null,
+      role: value['role'] == UserRole.owner.name
+          ? UserRole.owner
+          : UserRole.tenantOrBuyer,
+    );
   }
 
   @override

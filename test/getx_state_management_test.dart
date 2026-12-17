@@ -14,6 +14,7 @@ import 'package:kiraya_central/app/shell/bottom_navigation_controller.dart';
 import 'package:kiraya_central/app/theme/app_theme.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
+import 'package:kiraya_central/core/storage/secure_storage_service.dart';
 import 'package:kiraya_central/features/authentication/presentation/screens/phone_verification_screen.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/features/favorites/presentation/screens/saved_properties_screen.dart';
@@ -75,7 +76,7 @@ void main() {
   });
 
   test('AuthController handles phone masking, OTP validation, and logout', () async {
-    final auth = Get.find<AuthController>();
+    final auth = AuthController(sessionStorage: _MemorySessionStorage());
     auth.setPhoneNumber('91234 56789');
     expect(auth.maskedPhone, '+91 ·· ····· 6789');
 
@@ -103,7 +104,7 @@ void main() {
     expect(auth.currentUser.value?.name, 'Ananya');
     expect(auth.currentUser.value?.role, UserRole.owner);
 
-    auth.logout();
+    await auth.logout();
     expect(auth.isLoggedIn.value, isFalse);
     expect(auth.currentUser.value, isNull);
   });
@@ -490,4 +491,22 @@ void main() {
     expect(result, isFalse);
     expect(auth.errorMessage.value, isNotNull);
   });
+}
+
+
+class _MemorySessionStorage extends SecureStorageService {
+  String? _session;
+
+  @override
+  Future<String?> readAuthSession() async => _session;
+
+  @override
+  Future<void> writeAuthSession(String session) async {
+    _session = session;
+  }
+
+  @override
+  Future<void> clearAuthSession() async {
+    _session = null;
+  }
 }

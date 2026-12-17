@@ -10,6 +10,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.variant = AppButtonVariant.primary,
     this.enabled = true,
+    this.loading = false,
     this.icon,
     this.height = AppDimensions.buttonHeight,
     this.padding = const EdgeInsets.symmetric(horizontal: 10),
@@ -22,6 +23,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
   final bool enabled;
+  final bool loading;
   final IconData? icon;
   final double height;
   final EdgeInsetsGeometry padding;
@@ -32,7 +34,8 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPrimary = variant == AppButtonVariant.primary;
-    final opacity = enabled ? 1.0 : 0.4;
+    final isEnabled = enabled && !loading;
+    final opacity = isEnabled || loading ? 1.0 : 0.4;
     final effectiveStyle =
         labelStyle ?? (isPrimary ? AppTextStyles.semi16 : AppTextStyles.medium14);
 
@@ -45,7 +48,7 @@ class AppButton extends StatelessWidget {
           color: isPrimary ? AppColors.ink : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
-            onTap: enabled ? onPressed : null,
+            onTap: isEnabled ? onPressed : null,
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: Ink(
               decoration: BoxDecoration(
@@ -57,28 +60,41 @@ class AppButton extends StatelessWidget {
               child: Padding(
                 padding: padding,
                 child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(
-                            icon,
-                            size: iconSize,
-                            color: isPrimary ? AppColors.surface : AppColors.ink,
+                  child: loading
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: isPrimary
+                                ? AppColors.surface
+                                : AppColors.ink,
                           ),
-                          SizedBox(width: iconSpacing),
-                        ],
-                        Text(
-                          label,
-                          maxLines: 1,
-                          style: effectiveStyle,
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (icon != null) ...[
+                                Icon(
+                                  icon,
+                                  size: iconSize,
+                                  color: isPrimary
+                                      ? AppColors.surface
+                                      : AppColors.ink,
+                                ),
+                                SizedBox(width: iconSpacing),
+                              ],
+                              Text(
+                                label,
+                                maxLines: 1,
+                                style: effectiveStyle,
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),

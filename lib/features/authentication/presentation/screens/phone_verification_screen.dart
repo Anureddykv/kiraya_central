@@ -57,6 +57,7 @@ class PhoneVerificationScreen extends StatelessWidget {
                   code: auth.otpCode.value,
                   hasError: auth.errorMessage.value != null,
                   onChanged: auth.setOtpCode,
+                  enabled: !auth.isLoading.value,
                 ),
               ),
               Obx(() {
@@ -98,8 +99,9 @@ class PhoneVerificationScreen extends StatelessWidget {
               Obx(
                 () => AppButton(
                   label: AppStrings.verify,
-                  enabled: auth.isOtpReady,
-                  onPressed: auth.isOtpReady
+                  enabled: auth.isOtpReady && !auth.isLoading.value,
+                  loading: auth.isLoading.value,
+                  onPressed: auth.isOtpReady && !auth.isLoading.value
                       ? () async {
                           if (await auth.verifyOtp()) {
                             // ignore: use_build_context_synchronously
@@ -114,7 +116,9 @@ class PhoneVerificationScreen extends StatelessWidget {
                 child: Obx(() {
                   final secs = auth.resendSeconds.value;
                   return GestureDetector(
-                    onTap: secs == 0 ? auth.resendOtp : null,
+                    onTap: secs == 0 && !auth.isLoading.value
+                        ? auth.resendOtp
+                        : null,
                     child: Text.rich(
                       TextSpan(
                         text: AppStrings.didNotReceiveIt,

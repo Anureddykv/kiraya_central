@@ -28,6 +28,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Widget build(BuildContext context) {
     final auth = findOrPutController(() => AuthController());
     final profile = findOrPutController(() => ProfileController());
+    final initialFirstName = auth.firstName.value;
+    final initialLastName = auth.lastName.value;
+    final initialEmail = auth.email.value;
+    final initialPassword = auth.password.value;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -75,7 +79,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             child: _RoleChip(
                               label: AppStrings.tenantOrBuyer,
                               selected: isTenant,
-                              onTap: () => auth.setRole(UserRole.tenantOrBuyer),
+                              onTap: auth.isLoading.value
+                                  ? null
+                                  : () => auth.setRole(UserRole.tenantOrBuyer),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -83,7 +89,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             child: _RoleChip(
                               label: AppStrings.owner,
                               selected: !isTenant,
-                              onTap: () => auth.setRole(UserRole.owner),
+                              onTap: auth.isLoading.value
+                                  ? null
+                                  : () => auth.setRole(UserRole.owner),
                             ),
                           ),
                         ],
@@ -93,52 +101,66 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: AppTextField(
-                            label: 'First Name',
-                            hint: 'Asha',
-                            initialValue: auth.firstName.value,
-                            onChanged: auth.setFirstName,
+                          child: Obx(
+                            () => AppTextField(
+                              label: 'First Name',
+                              hint: 'Asha',
+                              initialValue: initialFirstName,
+                              onChanged: auth.setFirstName,
+                              enabled: !auth.isLoading.value,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: AppTextField(
-                            label: 'Last Name',
-                            hint: 'Rao',
-                            initialValue: auth.lastName.value,
-                            onChanged: auth.setLastName,
+                          child: Obx(
+                            () => AppTextField(
+                              label: 'Last Name',
+                              hint: 'Rao',
+                              initialValue: initialLastName,
+                              onChanged: auth.setLastName,
+                              enabled: !auth.isLoading.value,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 20),
-                    AppTextField(
-                      label: AppStrings.email,
-                      hint: AppStrings.emailHint,
-                      initialValue: auth.email.value,
-                      keyboardType: TextInputType.emailAddress,
-                      onChanged: auth.setEmail,
+                    Obx(
+                      () => AppTextField(
+                        label: AppStrings.email,
+                        hint: AppStrings.emailHint,
+                        initialValue: initialEmail,
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: auth.setEmail,
+                        enabled: !auth.isLoading.value,
+                      ),
                     ),
                     const SizedBox(height: 20),
-                    AppTextField(
-                      label: 'Password',
-                      hint: 'Min 8 chars (letters, numbers & symbols)',
-                      initialValue: auth.password.value,
-                      obscureText: _obscurePassword,
-                      onChanged: auth.setPassword,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          size: 20,
-                          color: AppColors.muted,
+                    Obx(
+                      () => AppTextField(
+                        label: 'Password',
+                        hint: 'Min 8 chars (letters, numbers & symbols)',
+                        initialValue: initialPassword,
+                        obscureText: _obscurePassword,
+                        onChanged: auth.setPassword,
+                        enabled: !auth.isLoading.value,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
+                          onPressed: auth.isLoading.value
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _obscurePassword = !_obscurePassword;
+                                  });
+                                },
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
                       ),
                     ),
                   ],
@@ -151,37 +173,41 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              child: AppButton(
-                label: AppStrings.createAccount,
-                onPressed: () async {
-                  final fName = auth.firstName.value.trim();
-                  final lName = auth.lastName.value.trim();
-                  final emailVal = auth.email.value.trim();
-                  final passVal = auth.password.value.trim();
+              child: Obx(
+                () => AppButton(
+                  label: AppStrings.createAccount,
+                  enabled: !auth.isLoading.value,
+                  loading: auth.isLoading.value,
+                  onPressed: () async {
+                    final fName = auth.firstName.value.trim();
+                    final lName = auth.lastName.value.trim();
+                    final emailVal = auth.email.value.trim();
+                    final passVal = auth.password.value.trim();
 
-                  if (fName.isEmpty) {
-                    showTopError(context, 'Please enter your first name');
-                    return;
-                  }
-                  if (lName.isEmpty) {
-                    showTopError(context, 'Please enter your last name');
-                    return;
-                  }
-                  if (emailVal.isEmpty || !emailVal.contains('@')) {
-                    showTopError(context, 'Please enter a valid email address');
-                    return;
-                  }
-                  final passError = Validators.validatePassword(passVal);
-                  if (passError != null) {
-                    showTopError(context, passError);
-                    return;
-                  }
+                    if (fName.isEmpty) {
+                      showTopError(context, 'Please enter your first name');
+                      return;
+                    }
+                    if (lName.isEmpty) {
+                      showTopError(context, 'Please enter your last name');
+                      return;
+                    }
+                    if (emailVal.isEmpty || !emailVal.contains('@')) {
+                      showTopError(context, 'Please enter a valid email address');
+                      return;
+                    }
+                    final passError = Validators.validatePassword(passVal);
+                    if (passError != null) {
+                      showTopError(context, passError);
+                      return;
+                    }
 
-                  final success = await auth.registerAccount();
-                  if (context.mounted && success) {
-                    context.go(RoutePaths.home);
-                  }
-                },
+                    final success = await auth.registerAccount();
+                    if (context.mounted && success) {
+                      context.go(RoutePaths.home);
+                    }
+                  },
+                ),
               ),
             ),
           ],
@@ -200,7 +226,7 @@ class _RoleChip extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

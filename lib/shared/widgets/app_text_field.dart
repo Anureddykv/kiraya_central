@@ -15,6 +15,7 @@ class AppTextField extends StatefulWidget {
     this.focused = true,
     this.onTap,
     this.onChanged,
+    this.enabled = true,
     this.readOnly = false,
     this.obscureText = false,
     this.maxLines = 1,
@@ -31,6 +32,7 @@ class AppTextField extends StatefulWidget {
   final bool focused;
   final VoidCallback? onTap;
   final ValueChanged<String>? onChanged;
+  final bool enabled;
   final bool readOnly;
   final bool obscureText;
   final int maxLines;
@@ -71,6 +73,8 @@ class _AppTextFieldState extends State<AppTextField> {
         ],
         TextField(
           controller: _effectiveController,
+          enabled: widget.enabled,
+          cursorColor: AppColors.ink,
           readOnly: widget.readOnly,
           obscureText: widget.obscureText,
           onTap: widget.onTap,
