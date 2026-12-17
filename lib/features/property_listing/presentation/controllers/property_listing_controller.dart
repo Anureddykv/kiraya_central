@@ -1,9 +1,16 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:kiraya_central/features/property_listing/data/repositories/property_listing_repository_impl.dart';
 import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 
 class PropertyListingController extends GetxController {
+  PropertyListingController({PropertyListingRepositoryImpl? repository})
+      : _repository = repository ?? PropertyListingRepositoryImpl();
+
+  final PropertyListingRepositoryImpl _repository;
+
   final draft = const PropertyDraft().obs;
   final currentStep = 1.obs;
   final isSubmitting = false.obs;
@@ -115,15 +122,40 @@ class PropertyListingController extends GetxController {
     }
   }
 
-  void publishListing() {
+  Future<void> publishListing() async {
     isSubmitting.value = true;
-    if (Get.isRegistered<ProfileController>()) {
-      Get.find<ProfileController>().addUserListing(
-        title: draft.value.summaryTitle,
-        status: 'Under review',
-      );
+    try {
+      final payload = {
+        'type': draft.value.listingType == 'For rent' ? 'rent' : 'sell',
+        'propertyType': draft.value.propertyType.toLowerCase(),
+        'title': draft.value.summaryTitle,
+        'city': draft.value.city,
+        'location': draft.value.locality,
+        'streetAddress': draft.value.locality,
+        'price': num.tryParse(draft.value.monthlyRent.replaceAll(RegExp(r'\D'), '')) ?? 10000,
+        'area': num.tryParse(draft.value.areaSqFt.replaceAll(RegExp(r'\D'), '')) ?? 1000,
+        'beds': draft.value.bhk,
+        'bathroom': draft.value.bathrooms,
+        'furnishing': draft.value.furnishing.toLowerCase(),
+        'description': draft.value.description,
+        'amenities': draft.value.amenities.toList(),
+        'images': draft.value.photos,
+        'telephone': draft.value.contactPhone,
+      };
+
+      await _repository.createListing(payload);
+
+      if (Get.isRegistered<ProfileController>()) {
+        Get.find<ProfileController>().addUserListing(
+          title: draft.value.summaryTitle,
+          status: 'Under review',
+        );
+      }
+    } catch (e) {
+      debugPrint('[LISTING CONTROLLER] Publish error: $e');
+    } finally {
+      isSubmitting.value = false;
     }
-    isSubmitting.value = false;
   }
 
   void resetDraft() {
