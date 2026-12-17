@@ -104,7 +104,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           child: Obx(
                             () => AppTextField(
                               label: 'First Name',
-                              hint: 'Asha',
+                              hint: 'Enter your first name',
                               initialValue: initialFirstName,
                               onChanged: auth.setFirstName,
                               enabled: !auth.isLoading.value,
@@ -116,7 +116,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           child: Obx(
                             () => AppTextField(
                               label: 'Last Name',
-                              hint: 'Rao',
+                              hint: 'Enter your last name',
                               initialValue: initialLastName,
                               onChanged: auth.setLastName,
                               enabled: !auth.isLoading.value,
