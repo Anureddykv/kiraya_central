@@ -64,15 +64,18 @@ class RegisterResponseModel {
   const RegisterResponseModel({
     required this.id,
     required this.email,
+    this.token,
   });
 
   final String id;
   final String email;
+  final String? token;
 
   factory RegisterResponseModel.fromJson(Map<String, dynamic> json) {
     return RegisterResponseModel(
       id: json['id']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
+      token: json['token']?.toString(),
     );
   }
 }

@@ -59,6 +59,28 @@ void main() {
     expect(jsonDecode(storage.session!)['token'], 'new-token');
   });
 
+  test('stores a token returned by the registration API', () async {
+    final storage = _MemorySessionStorage();
+    final response = RegisterResponseModel.fromJson({
+      'id': 'user-2',
+      'email': 'ananya@example.com',
+      'token': 'registration-token',
+    });
+    final controller = AuthController(
+      authRepository: _FakeRegistrationAuthRepository(response),
+      sessionStorage: storage,
+    )
+      ..setFullName('Ananya Rao')
+      ..setEmail('ananya@example.com')
+      ..setPassword('secure-password');
+
+    expect(await controller.registerAccount(), isTrue);
+    expect(controller.authToken.value, 'registration-token');
+    expect(jsonDecode(storage.session!)['token'], 'registration-token');
+
+    await controller.logout();
+  });
+
   test('clears an expired session and requires login', () async {
     final storage = _MemorySessionStorage()
       ..session = jsonEncode({
@@ -131,5 +153,21 @@ class _FakeAuthRepository extends AuthRepositoryImpl {
   Future<AuthResponseModel?> refreshToken(String token) async {
     refreshedToken = token;
     return refreshedSession;
+  }
+}
+
+class _FakeRegistrationAuthRepository extends AuthRepositoryImpl {
+  _FakeRegistrationAuthRepository(this.registrationResponse);
+
+  final RegisterResponseModel registrationResponse;
+
+  @override
+  Future<RegisterResponseModel> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    return registrationResponse;
   }
 }

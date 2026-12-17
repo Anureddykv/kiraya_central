@@ -30,8 +30,8 @@ class ApiClient {
       dio.interceptors.add(
         LogInterceptor(
           request: true,
-          requestHeader: true,
-          requestBody: true,
+          requestHeader: false,
+          requestBody: false,
           responseHeader: true,
           responseBody: true,
           error: true,

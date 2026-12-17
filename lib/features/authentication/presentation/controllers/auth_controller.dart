@@ -73,12 +73,9 @@ class AuthController extends GetxController {
       }
 
       restoredUser = refreshedSession.user.toEntity(role: user.role);
-      authToken.value = refreshedSession.token;
-      ApiClient.instance.setBearerToken(refreshedSession.token);
       await _saveSession(restoredUser, token: refreshedSession.token);
     } else {
-      authToken.value = null;
-      ApiClient.instance.setBearerToken(null);
+      _setAuthToken(null);
     }
 
     currentUser.value = restoredUser;
@@ -152,8 +149,6 @@ class AuthController extends GetxController {
       );
       final user = res.user.toEntity(role: selectedRole.value);
       await _saveSession(user, token: res.token);
-      authToken.value = res.token;
-      ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
       currentUser.value = user;
       requiresLogin.value = false;
@@ -302,8 +297,6 @@ class AuthController extends GetxController {
       final res = await _authRepository.loginWithGoogle(token);
       final user = res.user.toEntity(role: selectedRole.value);
       await _saveSession(user, token: res.token);
-      authToken.value = res.token;
-      ApiClient.instance.setBearerToken(res.token);
       isLoggedIn.value = true;
       currentUser.value = user;
       requiresLogin.value = false;
@@ -337,7 +330,7 @@ class AuthController extends GetxController {
                 ? fullName.value.trim().split(' ').sublist(1).join(' ')
                 : '');
 
-      await _authRepository.register(
+      final response = await _authRepository.register(
         firstName: fName,
         lastName: lName,
         email: email.value.trim(),
@@ -352,7 +345,7 @@ class AuthController extends GetxController {
         email: email.value.trim(),
         role: selectedRole.value,
       );
-      await _saveSession(user);
+      await _saveSession(user, token: response.token);
       isLoggedIn.value = true;
       currentUser.value = user;
       requiresLogin.value = false;
@@ -372,9 +365,8 @@ class AuthController extends GetxController {
   Future<void> logout() async {
     await _sessionStorage.clearAuthSession();
     _resendTimer?.cancel();
-    ApiClient.instance.setBearerToken(null);
+    _setAuthToken(null);
     isLoggedIn.value = false;
-    authToken.value = null;
     otpCode.value = '';
     errorMessage.value = null;
     currentUser.value = null;
@@ -383,18 +375,21 @@ class AuthController extends GetxController {
 
   Future<bool> _expireSession() async {
     await _sessionStorage.clearAuthSession();
-    ApiClient.instance.setBearerToken(null);
-    authToken.value = null;
+    _setAuthToken(null);
     currentUser.value = null;
     isLoggedIn.value = false;
     requiresLogin.value = true;
     return false;
   }
 
-  Future<void> _saveSession(AppUser user, {String? token}) {
-    return _sessionStorage.writeAuthSession(
+  Future<void> _saveSession(AppUser user, {String? token}) async {
+    final normalizedToken = token?.trim();
+    final savedToken = normalizedToken == null || normalizedToken.isEmpty
+        ? null
+        : normalizedToken;
+    await _sessionStorage.writeAuthSession(
       jsonEncode({
-        'token': token,
+        'token': savedToken,
         'user': {
           'id': user.id,
           'name': user.name,
@@ -404,6 +399,12 @@ class AuthController extends GetxController {
         },
       }),
     );
+    _setAuthToken(savedToken);
+  }
+
+  void _setAuthToken(String? token) {
+    authToken.value = token;
+    ApiClient.instance.setBearerToken(token);
   }
 
   AppUser? _userFromJson(Object? value) {

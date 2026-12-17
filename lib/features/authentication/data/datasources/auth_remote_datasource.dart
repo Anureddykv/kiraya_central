@@ -34,10 +34,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       dio.interceptors.add(
         LogInterceptor(
           request: true,
-          requestHeader: true,
-          requestBody: true,
-          responseHeader: true,
-          responseBody: true,
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
           error: true,
           logPrint: (obj) => debugPrint('[DIO AUTH] $obj'),
         ),
@@ -65,10 +65,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           headers: {'Content-Type': 'application/json'},
         ),
       );
-      debugPrint('[AUTH DATASOURCE] LOGIN SUCCESS -> Status: ${response.statusCode} | Body: ${response.data}');
+      debugPrint('[AUTH DATASOURCE] LOGIN SUCCESS -> Status: ${response.statusCode}');
       return AuthResponseModel.fromJson(response.data ?? {});
     } on DioException catch (e) {
-      debugPrint('[AUTH DATASOURCE] LOGIN ERROR -> Status: ${e.response?.statusCode} | Error Data: ${e.response?.data}');
+      debugPrint('[AUTH DATASOURCE] LOGIN ERROR -> Status: ${e.response?.statusCode}');
       final msg = _extractErrorMessage(e, 'Sign-in failed. Please check your credentials.');
       throw Exception(msg);
     }
@@ -88,7 +88,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'email': email.trim(),
       'password': password,
     };
-    debugPrint('[AUTH DATASOURCE] Requesting REGISTER -> URL: $url | Payload: $payload');
+    debugPrint('[AUTH DATASOURCE] Requesting REGISTER -> URL: $url');
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         url,
@@ -97,10 +97,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           headers: {'Content-Type': 'application/json'},
         ),
       );
-      debugPrint('[AUTH DATASOURCE] REGISTER SUCCESS -> Status: ${response.statusCode} | Body: ${response.data}');
+      debugPrint('[AUTH DATASOURCE] REGISTER SUCCESS -> Status: ${response.statusCode}');
       return RegisterResponseModel.fromJson(response.data ?? {});
     } on DioException catch (e) {
-      debugPrint('[AUTH DATASOURCE] REGISTER ERROR -> Status: ${e.response?.statusCode} | Error Data: ${e.response?.data}');
+      debugPrint('[AUTH DATASOURCE] REGISTER ERROR -> Status: ${e.response?.statusCode}');
       final msg = _extractErrorMessage(e, 'Registration failed. Please check your details.');
       throw Exception(msg);
     }
@@ -163,10 +163,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           headers: {'Content-Type': 'application/json'},
         ),
       );
-      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD SUCCESS -> Status: ${response.statusCode} | Body: ${response.data}');
+      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD SUCCESS -> Status: ${response.statusCode}');
       return true;
     } on DioException catch (e) {
-      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD ERROR -> Status: ${e.response?.statusCode} | Error Data: ${e.response?.data}');
+      debugPrint('[AUTH DATASOURCE] FORGOT PASSWORD ERROR -> Status: ${e.response?.statusCode}');
       final msg = _extractErrorMessage(e, 'Could not send reset password email.');
       throw Exception(msg);
     }
