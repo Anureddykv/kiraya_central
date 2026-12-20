@@ -24,7 +24,9 @@ import 'package:kiraya_central/features/profile/presentation/screens/user_profil
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/features/property_details/presentation/widgets/nearby_places.dart';
 import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
+import 'package:kiraya_central/features/property_listing/data/repositories/property_listing_repository_impl.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
+import 'package:kiraya_central/features/property_listing/presentation/screens/listing_submitted_screen.dart';
 import 'package:kiraya_central/features/property_listing/presentation/screens/property_location_screen.dart';
 import 'package:kiraya_central/features/property_listing/presentation/screens/property_photos_screen.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
@@ -267,6 +269,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('450 m'), findsOneWidget);
     expect(find.text('1.3 km'), findsOneWidget);
+  });
+
+  testWidgets('An unpaid listing never reads as live, even once signed out', (tester) async {
+    final listing = Get.find<PropertyListingController>();
+    listing.created.value = const CreatedListing(
+      id: '2',
+      type: 'rent',
+      requiresPayment: true,
+      skippedFiles: [],
+    );
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const ListingSubmittedScreen()),
+    );
+    await tester.pumpAndSettle();
+    listing.resetDraft();
+    await tester.pumpAndSettle();
+    expect(find.text('One step left'), findsOneWidget);
+    expect(find.text('Your listing is live'), findsNothing);
   });
 
   testWidgets('Back does nothing while a listing is being sent', (tester) async {

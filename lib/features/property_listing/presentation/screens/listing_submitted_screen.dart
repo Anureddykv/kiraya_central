@@ -22,8 +22,12 @@ class _ListingSubmittedScreenState extends State<ListingSubmittedScreen> {
   final _profile = findOrPutController(() => ProfileController());
   PaymentResult? _payment;
 
+  /// Read once: the controller forgets it on leaving or signing out, and an
+  /// unpaid listing must not turn into "live" on the way.
+  late final _listing = _controller.created.value;
+
   Future<void> _pay() async {
-    final listing = _controller.created.value!;
+    final listing = _listing!;
     final result = await _controller.payFee(listing.type, listing.id);
     if (mounted) setState(() => _payment = result);
   }
@@ -41,7 +45,7 @@ class _ListingSubmittedScreenState extends State<ListingSubmittedScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Obx(() {
-            final listing = _controller.created.value;
+            final listing = _listing;
             final confirming = _payment?.pending ?? false;
             final due = (listing?.requiresPayment ?? false) && _payment?.paid != true && !confirming;
             final fee = _profile.quota.value?.feeInr ?? 0;
