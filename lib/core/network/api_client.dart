@@ -58,6 +58,11 @@ class ApiClient {
     }
   }
 
+  /// For the few things that fetch by themselves, such as `Image.network`.
+  Map<String, String> get authHeaders => {
+        'Authorization': ?_dio.options.headers['Authorization'] as String?,
+      };
+
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -75,12 +80,14 @@ class ApiClient {
     dynamic data,
     Map<String, dynamic>? queryParameters,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     return _dio.post<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
+      onSendProgress: onSendProgress,
     );
   }
 
@@ -88,13 +95,19 @@ class ApiClient {
     String path, {
     dynamic data,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     return _dio.put<T>(
       path,
       data: data,
       options: options,
+      onSendProgress: onSendProgress,
     );
   }
+
+  /// Saves the answer to a file, named by [savePath] once its type is known.
+  Future<void> download(String path, String Function(String? mime) savePath) =>
+      _dio.download(path, (Headers h) => savePath(h.value(Headers.contentTypeHeader)));
 
   Future<Response<T>> delete<T>(
     String path, {

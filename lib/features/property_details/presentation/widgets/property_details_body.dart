@@ -10,6 +10,7 @@ import 'package:kiraya_central/features/profile/presentation/controllers/profile
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/nearby_places.dart';
 import 'package:kiraya_central/features/property_details/presentation/widgets/schedule_visit_sheet.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
@@ -382,6 +383,19 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           ],
                         );
                       }),
+                      if (listing.videoUrls.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('Videos', style: AppTextStyles.h3),
+                        for (final (i, url) in listing.videoUrls.indexed) ...[
+                          const SizedBox(height: 8),
+                          AppButton(
+                            label: listing.videoUrls.length == 1 ? 'Watch the video' : 'Watch video ${i + 1}',
+                            icon: Icons.play_circle_outline,
+                            variant: AppButtonVariant.outline,
+                            onPressed: () => details.openVideo(url),
+                          ),
+                        ],
+                      ],
                       const SizedBox(height: 20),
                       Text('Location', style: AppTextStyles.h3),
                       const SizedBox(height: 8),
@@ -417,6 +431,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           ),
                         ],
                       ),
+                      NearbyPlaces(key: ValueKey(listing.key), listing: listing),
                       const SizedBox(height: 20),
                       Container(
                         padding: const EdgeInsets.all(17),

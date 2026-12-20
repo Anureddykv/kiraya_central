@@ -35,10 +35,8 @@ class AppStrings {
   static const String rent = 'Rent';
   static const String buy = 'Buy';
   static const String newListings = 'New listings';
-  static const String nearYou = 'Near you';
   static const String ourServices = 'Our services';
   static const String filters = 'Filters';
-  static const String settings = 'Settings';
   static const String myListings = 'My listings';
   static const String visitRequests = 'Visit requests';
   static const String helpAndContact = 'Help & contact';
@@ -70,6 +68,8 @@ class AppStrings {
   static const String browseListings = 'Browse listings';
 
   // Services
+  static const String rentEstimate = 'Rent estimate';
+  static const String rentEstimateDesc = 'See what a home like yours rents for. One free estimate a day.';
   static const String propertyManagement = 'Property management';
   static const String propertyManagementDesc = 'Hand over the whole tenancy — finding the tenant, the paperwork, the rent, the repairs and the move-out.';
   static const String tenantFinding = 'Tenant finding';
@@ -91,9 +91,7 @@ class AppStrings {
   // Profile
   static const String notSignedIn = 'Not signed in';
   static const String signInPrompt = 'Sign in to access your listings and saved homes.';
-  static const String notifications = 'Notifications';
-  static const String language = 'Language';
-  static const String prototypePlatform = 'Prototype platform';
+  static const String managedProperties = 'Managed by Kiraya Central';
   static const String postNew = 'Post new';
 
   // Onboarding

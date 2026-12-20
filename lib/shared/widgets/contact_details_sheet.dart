@@ -27,19 +27,31 @@ Future<bool> showDetailsSheet(
     false;
 
 class DetailsField {
-  const DetailsField(this.label, {this.value = '', this.isPhone = false, this.optional = false});
+  const DetailsField(
+    this.label, {
+    this.value = '',
+    this.isPhone = false,
+    this.isEmail = false,
+    this.optional = false,
+    this.lines = 1,
+  });
 
   final String label;
   final String value;
   final bool isPhone;
+  final bool isEmail;
   final bool optional;
+  final int lines;
 
   String? problemWith(String text) {
     if (text.trim().isEmpty) {
       return optional ? null : 'Please enter your ${label.toLowerCase()}';
     }
-    return isPhone && !Validators.isValidPhone(text)
-        ? 'Please enter a phone number with at least 10 digits'
+    if (isPhone && !Validators.isValidPhone(text)) {
+      return 'Please enter a phone number with at least 10 digits';
+    }
+    return isEmail && !Validators.isValidEmail(text)
+        ? 'Please enter a valid email address'
         : null;
   }
 }
@@ -114,7 +126,14 @@ class _DetailsSheetState extends State<_DetailsSheet> {
               AppTextField(
                 label: f.label,
                 controller: _inputs[i],
-                keyboardType: f.isPhone ? TextInputType.phone : TextInputType.name,
+                maxLines: f.lines,
+                keyboardType: f.isPhone
+                    ? TextInputType.phone
+                    : f.isEmail
+                        ? TextInputType.emailAddress
+                        : f.lines > 1
+                            ? TextInputType.multiline
+                            : TextInputType.name,
               ),
               const SizedBox(height: 12),
             ],

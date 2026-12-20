@@ -79,7 +79,7 @@ class _ListingSubmittedScreenState extends State<ListingSubmittedScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Photo not added: $skipped',
+                      'Not added: $skipped',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.caption.copyWith(color: AppColors.error),
                     ),

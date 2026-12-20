@@ -10,3 +10,7 @@ Future<List<String>> pickPhotos() async {
   );
   return [for (final photo in picked) photo.path];
 }
+
+/// Lets the user pick one video. Null when they back out.
+Future<String?> pickVideo() async =>
+    (await ImagePicker().pickVideo(source: ImageSource.gallery))?.path;

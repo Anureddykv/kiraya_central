@@ -3,6 +3,11 @@ import 'package:kiraya_central/app/router/route_guards.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/shell/main_navigation_shell.dart';
 import 'package:kiraya_central/features/splash/presentation/screens/splash_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/managed_properties_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/managed_property_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/property_papers_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/report_screen.dart';
+import 'package:kiraya_central/features/services/presentation/screens/rent_estimate_screen.dart';
 import 'package:kiraya_central/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:kiraya_central/features/onboarding/presentation/screens/verified_homes_screen.dart';
 import 'package:kiraya_central/features/onboarding/presentation/screens/direct_communication_screen.dart';
@@ -51,6 +56,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: RoutePaths.listingSubmitted, redirect: requireSignIn, builder: (context, state) => const ListingSubmittedScreen()),
     GoRoute(path: RoutePaths.services, builder: (context, state) => const ServicesScreen()),
     GoRoute(path: RoutePaths.propertyManagement, builder: (context, state) => const PropertyManagementScreen()),
+    GoRoute(path: RoutePaths.rentEstimate, builder: (context, state) => const RentEstimateScreen()),
+    GoRoute(path: RoutePaths.managedProperties, redirect: requireSignIn, builder: (context, state) => const ManagedPropertiesScreen()),
+    GoRoute(path: RoutePaths.managedProperty, redirect: requireSignIn, builder: (context, state) => ManagedPropertyScreen(id: state.pathParameters['id']!)),
+    GoRoute(path: RoutePaths.propertyPapers, redirect: requireSignIn, builder: (context, state) => PropertyPapersScreen(type: state.pathParameters['type']!, id: state.pathParameters['id']!)),
+    GoRoute(path: RoutePaths.report, redirect: requireSignIn, builder: (context, state) => ReportScreen(id: state.pathParameters['id']!)),
     GoRoute(path: RoutePaths.guestProfile, builder: (context, state) => const GuestProfileScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

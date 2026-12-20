@@ -8,6 +8,7 @@ import 'package:kiraya_central/features/profile/presentation/controllers/profile
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/shared/widgets/contact_details_sheet.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
+import 'package:kiraya_central/features/services/presentation/screens/services_screen.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
 class PropertyManagementScreen extends StatelessWidget {
@@ -59,9 +60,13 @@ class PropertyManagementScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'Hand over the whole tenancy — finding the tenant, the paperwork, the rent, the repairs and the move-out.',
-                  style: AppTextStyles.muted14.copyWith(height: 22 / 14),
+                Obx(
+                  () => Text(
+                    ServicesScreen.items
+                        .firstWhere((s) => s.$1 == services.selectedServiceTitle.value)
+                        .$2,
+                    style: AppTextStyles.muted14.copyWith(height: 22 / 14),
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text("What's included", style: AppTextStyles.h3),

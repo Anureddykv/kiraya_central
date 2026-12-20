@@ -23,19 +23,32 @@ class FavoritesController extends GetxController {
     super.onInit();
     if (!Get.isRegistered<AuthController>()) return;
     final auth = Get.find<AuthController>();
-    ever(auth.isLoggedIn, (bool on) => on ? load() : savedListings.clear());
+    ever(auth.isLoggedIn, (bool on) => on ? load() : _clear());
     if (auth.isLoggedIn.value) load();
   }
 
+  /// Answers that arrive after signing out, or after a newer load, are dropped.
+  int _request = 0;
+  int _signOuts = 0;
+
+  void _clear() {
+    _request++;
+    _signOuts++;
+    isLoading.value = false;
+    savedListings.clear();
+  }
+
   Future<void> load() async {
+    final request = ++_request;
     isLoading.value = true;
     hasError.value = false;
     try {
-      savedListings.assignAll(await _repository.getFavorites());
+      final saved = await _repository.getFavorites();
+      if (request == _request) savedListings.assignAll(saved);
     } catch (_) {
-      hasError.value = true;
+      if (request == _request) hasError.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _request) isLoading.value = false;
     }
   }
 
@@ -43,6 +56,7 @@ class FavoritesController extends GetxController {
   /// Returns what went wrong, or null.
   Future<String?> toggleSaved(DemoListing listing) async {
     final wasSaved = isSaved(listing);
+    final signOuts = _signOuts;
     void apply(bool saved) => saved
         ? savedListings.insert(0, listing)
         : savedListings.removeWhere((l) => l.key == listing.key);
@@ -51,7 +65,7 @@ class FavoritesController extends GetxController {
       await _repository.setSaved(listing, saved: !wasSaved);
       return null;
     } catch (e) {
-      apply(wasSaved);
+      if (signOuts == _signOuts && isSaved(listing) != wasSaved) apply(wasSaved);
       return messageFor(e, fallback: 'Could not update your saved homes.');
     }
   }

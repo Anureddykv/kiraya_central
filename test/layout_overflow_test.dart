@@ -14,6 +14,11 @@ import 'package:kiraya_central/features/property_listing/presentation/screens/re
 import 'package:kiraya_central/features/authentication/presentation/screens/create_account_screen.dart';
 import 'package:kiraya_central/features/authentication/presentation/screens/login_screen.dart';
 import 'package:kiraya_central/features/home/presentation/screens/home_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/managed_properties_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/managed_property_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/property_papers_screen.dart';
+import 'package:kiraya_central/features/managed/presentation/screens/report_screen.dart';
+import 'package:kiraya_central/features/services/presentation/screens/rent_estimate_screen.dart';
 import 'package:kiraya_central/features/profile/presentation/screens/guest_profile_screen.dart';
 import 'package:kiraya_central/features/profile/presentation/screens/user_profile_screen.dart';
 import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
@@ -176,6 +181,17 @@ void main() {
       );
       await pumpAtSize(tester, const UserProfileScreen(), size);
       expect(find.text('My listings'), findsOneWidget);
+
+      await pumpAtSize(tester, const ManagedPropertiesScreen(), size);
+      expect(find.text('2 photos/videos, 1 report'), findsOneWidget);
+      await pumpAtSize(tester, const ManagedPropertyScreen(id: '9'), size);
+      expect(find.text('Statement · October 2026'), findsOneWidget);
+      await pumpAtSize(tester, const ReportScreen(id: '4'), size);
+      expect(find.text('Still to be paid to you'), findsOneWidget);
+      expect(find.text('₹7,000'), findsOneWidget);
+      await pumpAtSize(tester, const PropertyPapersScreen(type: 'rent', id: '1'), size);
+      expect(find.text('No documents yet.'), findsOneWidget);
+      await pumpAtSize(tester, const RentEstimateScreen(), size);
 
       await pumpAtSize(tester, const GuestProfileScreen(), size);
       expect(find.text('Not signed in'), findsOneWidget);

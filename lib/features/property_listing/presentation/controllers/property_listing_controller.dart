@@ -23,6 +23,7 @@ class PropertyListingController extends GetxController {
     SearchRepositoryImpl? places,
     this._storage = const SecureStorageService(),
     this._pickPhotos = pickPhotos,
+    this._pickVideo = pickVideo,
     this._checkout = openRazorpayCheckout,
   })  : _repository = repository ?? PropertyListingRepositoryImpl(),
         _places = places ?? SearchRepositoryImpl();
@@ -31,6 +32,7 @@ class PropertyListingController extends GetxController {
   final SearchRepositoryImpl _places;
   final SecureStorageService _storage;
   final Future<List<String>> Function() _pickPhotos;
+  final Future<String?> Function() _pickVideo;
   final Future<Map<String, String>?> Function(Map<String, dynamic>) _checkout;
 
   final draft = const PropertyDraft().obs;
@@ -45,6 +47,12 @@ class PropertyListingController extends GetxController {
 
   final created = Rxn<CreatedListing>();
 
+  /// The listing being changed, or null while a new one is written.
+  final editing = Rxn<({String type, String id})>();
+
+  /// Something was changed since the draft was opened.
+  bool hasChanges = false;
+
   /// Goes up when fields are filled in for the user, so the text boxes redraw.
   final filledIn = 0.obs;
 
@@ -53,19 +61,51 @@ class PropertyListingController extends GetxController {
     super.onInit();
     loadChoices();
     _openDraft();
+    if (Get.isRegistered<AuthController>()) {
+      ever(Get.find<AuthController>().isLoggedIn, (bool on) => on ? _openDraft() : _leave());
+    }
   }
 
-  /// A saved draft, or a fresh one that already knows who is posting.
+  /// Whose draft this is: a phone can be shared, and a draft holds a name and number.
+  String? _owner;
+
+  /// Signed out, perhaps only because the sign-in ran out. Unsaved work is kept
+  /// for this person, and the next one starts empty.
+  void _leave() {
+    if (hasChanges && editing.value == null) saveDraft();
+    _owner = null;
+    _pausedDraft = null;
+    _reopenable.clear();
+    _startEmpty();
+  }
+
+  void _startEmpty() {
+    draft.value = const PropertyDraft();
+    editing.value = null;
+    currentStep.value = 1;
+    created.value = null;
+    validationError.value = null;
+    hasChanges = false;
+    filledIn.value++;
+  }
+
+  /// This person's saved draft, or a fresh one that already knows who is posting.
   Future<void> _openDraft() async {
+    final user = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().currentUser.value
+        : null;
+    _owner = user?.id;
     final saved = await _storage.read(StorageKeys.listingDraft);
-    if (saved != null) {
+    // Signed out, typed or opened a listing to edit while this was being read.
+    if (_owner != user?.id || hasChanges || editing.value != null) return;
+    if (saved != null && saved['userId'] == _owner) {
       final restored = PropertyDraft.fromJson(saved);
       draft.value = restored.copyWith(
         // The phone may have cleared its copies since.
         photos: restored.photos.where((p) => File(p).existsSync()).toList(),
+        videos: restored.videos.where((p) => File(p).existsSync()).toList(),
       );
-    } else if (Get.isRegistered<AuthController>()) {
-      final user = Get.find<AuthController>().currentUser.value;
+    } else {
       draft.value = draft.value.copyWith(
         contactName: user?.name,
         contactPhone: user?.phone,
@@ -88,6 +128,7 @@ class PropertyListingController extends GetxController {
   void edit(PropertyDraft Function(PropertyDraft d) change) {
     draft.value = change(draft.value);
     validationError.value = null;
+    hasChanges = true;
   }
 
   /// True when [step] is complete; otherwise shows what is missing.
@@ -123,9 +164,10 @@ class PropertyListingController extends GetxController {
       return d
           .copyWith(
             address: place.address,
-            city: place.city.isEmpty ? null : place.city,
-            state: states.contains(place.state) ? place.state : null,
-            zip: place.zip.isEmpty ? null : place.zip,
+            // Blanks too: the old address's PIN code must not stay on a new one.
+            city: place.city,
+            state: states.isEmpty || states.contains(place.state) ? place.state : '',
+            zip: place.zip,
           )
           .pinnedAt(place.lat, place.lng);
     });
@@ -147,48 +189,215 @@ class PropertyListingController extends GetxController {
   void removePhotoAt(int index) =>
       edit((d) => d.copyWith(photos: [...d.photos]..removeAt(index)));
 
+  void removeSavedPhoto(int id) =>
+      edit((d) => d.copyWith(savedPhotos: {...d.savedPhotos}..remove(id)));
+
+  // ------------------------------------------------------------------- videos
+
+  static const _mb = 1024 * 1024;
+
+  Future<void> addVideo() async {
+    try {
+      final path = await _pickVideo();
+      if (path == null) return;
+      if (File(path).lengthSync() > 50 * _mb) {
+        validationError.value = 'A video can be at most 50 MB. Trim it or pick a shorter one.';
+        return;
+      }
+      edit((d) => d.copyWith(videos: [...d.videos, path]));
+    } catch (_) {
+      validationError.value =
+          'Could not open your videos. Allow access in the phone settings and try again.';
+    }
+  }
+
+  void removeVideoAt(int index) =>
+      edit((d) => d.copyWith(videos: [...d.videos]..removeAt(index)));
+
+  void removeSavedVideo(int id) =>
+      edit((d) => d.copyWith(savedVideos: {...d.savedVideos}..remove(id)));
+
   // ------------------------------------------------------------------ publish
 
-  Future<void> saveDraft() =>
-      _storage.write(StorageKeys.listingDraft, draft.value.toJson());
+  /// False when the phone could not save it.
+  Future<bool> saveDraft() => _storage.write(
+        StorageKeys.listingDraft,
+        {...draft.value.toJson(), 'userId': _owner},
+      );
 
-  /// True once the server has the listing; see [created] for what is left to do.
-  Future<bool> publishListing() async {
-    if (isSubmitting.value) return false;
+  /// What stops the listing from being sent, or null.
+  String? _problem() {
     for (var step = 1; step <= 6; step++) {
       final problem = draft.value.problemIn(step);
-      if (problem != null) {
-        validationError.value = 'Step $step: $problem';
-        return false;
-      }
+      if (problem != null) return 'Step $step: $problem';
     }
+    final files = [...draft.value.photos, ...draft.value.videos];
+    final size = files.fold(0, (sum, path) => sum + File(path).lengthSync());
+    // The server takes 58 MB in one go, the form's own text included.
+    return size > 57 * _mb
+        ? 'Step 5: Photos and videos can be 57 MB together. Remove some, and add them later by editing the listing.'
+        : null;
+  }
+
+  /// Sends the draft with [send]. Returns the server's answer, or null with
+  /// [validationError] saying why.
+  Future<CreatedListing?> _submit(
+    Future<CreatedListing> Function(void Function() onSent) send, {
+    required String fallback,
+  }) async {
+    if (isSubmitting.value) return null;
     isSubmitting.value = true;
-    validationError.value = null;
+    var sent = false;
     try {
-      created.value = await _repository.createListing(draft.value);
-      await _storage.delete(StorageKeys.listingDraft);
-      _refreshMyListings();
-      return true;
+      validationError.value = _problem();
+      if (validationError.value != null) return null;
+      return await send(() => sent = true);
     } catch (e) {
-      validationError.value =
-          messageFor(e, fallback: 'Could not publish the listing. Please try again.');
-      return false;
+      if (sent && isOfflineError(e)) {
+        _refreshMyListings();
+        validationError.value =
+            'The connection dropped after sending. It may already be saved: check My listings before trying again.';
+      } else {
+        validationError.value = messageFor(e, fallback: fallback);
+      }
+      return null;
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  /// True once the server has the listing; see [created] for what is left to do.
+  Future<bool> publishListing() async {
+    final done = await _submit(
+      (onSent) => _repository.createListing(draft.value, onSent: onSent),
+      fallback: 'Could not publish the listing. Please try again.',
+    );
+    if (done == null) return false;
+    created.value = done;
+    hasChanges = false;
+    await _storage.delete(StorageKeys.listingDraft);
+    _refreshMyListings();
+    return true;
+  }
+
+  // ------------------------------------------------------------------ editing
+
+  /// The new listing that was being written when an edit was opened.
+  PropertyDraft? _pausedDraft;
+
+  /// Opens one of my listings in the form. Returns what went wrong, or null.
+  Future<String?> startEditing(String type, String id) async {
+    try {
+      final opened = await _repository.getForEditing(type, id);
+      if (editing.value == null && hasChanges) _pausedDraft = draft.value;
+      _opened = opened;
+      draft.value = opened;
+      editing.value = (type: type, id: id);
+      currentStep.value = 1;
+      validationError.value = null;
+      hasChanges = false;
+      filledIn.value++;
+      return null;
+    } catch (e) {
+      return messageFor(e, fallback: 'Could not open the listing. Please try again.');
+    }
+  }
+
+  /// The listing as it was on the server when it was opened.
+  PropertyDraft _opened = const PropertyDraft();
+
+  /// Back to the new listing that was being written, if there was one.
+  void stopEditing() {
+    if (editing.value == null) return;
+    final paused = _pausedDraft;
+    _pausedDraft = null;
+    _startEmpty();
+    if (paused == null) {
+      _openDraft();
+    } else {
+      draft.value = paused;
+      hasChanges = true;
+    }
+  }
+
+  /// Saves the edit. Returns what to tell the owner, or null when it was not
+  /// saved and [validationError] says why.
+  Future<({String message, bool complete})?> saveEdits() async {
+    final target = editing.value;
+    if (target == null) return null;
+    final changed = draft.value;
+    final saved = await _submit(
+      (onSent) => _repository.updateListing(target.type, target.id, changed, onSent: onSent),
+      fallback: 'Could not save the changes. Please try again.',
+    );
+    if (saved == null) return null;
+
+    // After the save: a listing must never be without a photo, so new ones go in first.
+    final skipped = [...saved.skippedFiles];
+    Future<void> remove(Iterable<int> ids, Future<void> Function(int id) delete) async {
+      for (final id in ids) {
+        try {
+          await delete(id);
+        } catch (e) {
+          skipped.add(messageFor(e, fallback: 'A photo or video could not be removed.'));
+        }
+      }
+    }
+
+    await remove(
+      _opened.savedPhotos.keys.where((id) => !changed.savedPhotos.containsKey(id)),
+      (id) => _repository.deletePhoto(saved.type, saved.id, id),
+    );
+    await remove(
+      _opened.savedVideos.difference(changed.savedVideos),
+      (id) => _repository.deleteVideo(saved.type, saved.id, id),
+    );
+    stopEditing();
+    _refreshMyListings();
+    return skipped.isEmpty
+        ? (message: 'Changes saved', complete: true)
+        : (message: 'Saved, but: ${skipped.toSet().join(' ')}', complete: false);
   }
 
   void _refreshMyListings() {
     if (Get.isRegistered<ProfileController>()) Get.find<ProfileController>().load();
   }
 
+  /// Orders whose checkout was closed without paying. The server starts no new
+  /// one for 15 minutes, so the same order is opened again.
+  final _reopenable = <String, Map<String, dynamic>>{};
+
+  Future<Map<String, dynamic>> _order(String type, String id) async {
+    final closed = _reopenable.remove('$type-$id');
+    try {
+      return await _repository.startPayment(type, id);
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (closed != null && data is Map && data['code'] == 'payment-in-progress') return closed;
+      rethrow;
+    }
+  }
+
+  /// Razorpay has the money by now, so not hearing back is never "try again".
+  Future<String> _verify(Map<String, String> result) async {
+    try {
+      return await _repository.verifyPayment(result);
+    } catch (_) {
+      return 'pending';
+    }
+  }
+
   Future<PaymentResult> payFee(String type, String id) async {
     if (isPaying.value) return (paid: false, message: 'A payment is already open.');
     isPaying.value = true;
     try {
-      final result = await _checkout(await _repository.startPayment(type, id));
-      if (result == null) return (paid: false, message: 'Payment cancelled.');
-      return switch (await _repository.verifyPayment(result)) {
+      final order = await _order(type, id);
+      final result = await _checkout(order);
+      if (result == null) {
+        _reopenable['$type-$id'] = order;
+        return (paid: false, message: 'Payment cancelled. You can pay any time from your profile.');
+      }
+      return switch (await _verify(result)) {
         'success' => (paid: true, message: 'Paid. Your listing is live.'),
         'failed' => (
             paid: false,
@@ -196,7 +405,7 @@ class PropertyListingController extends GetxController {
           ),
         _ => (
             paid: false,
-            message: 'We are confirming your payment. Your listing goes live once it clears.',
+            message: 'We are confirming your payment. Do not pay again: your listing goes live once it clears.',
           ),
       };
     } on CheckoutFailed {
@@ -218,10 +427,7 @@ class PropertyListingController extends GetxController {
 
   /// Ready for another listing.
   void resetDraft() {
-    draft.value = const PropertyDraft();
-    currentStep.value = 1;
-    created.value = null;
-    validationError.value = null;
+    _startEmpty();
     _openDraft();
   }
 }

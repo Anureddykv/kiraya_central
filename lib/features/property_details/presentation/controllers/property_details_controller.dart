@@ -121,6 +121,12 @@ class PropertyDetailsController extends GetxController {
     } catch (_) {}
   }
 
+  Future<void> openVideo(String url) async {
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
   Future<void> shareProperty(DemoListing listing, BuildContext context) async {
     final text = 'Check out this property on Kiraya Central:\n${listing.title}\nPrice: ${listing.priceLabel}\nLocation: ${listing.locationLine}\n${AppConfig.productionUrl}/properties/${listing.type}/${listing.id}';
     try {

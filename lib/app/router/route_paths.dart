@@ -26,6 +26,13 @@ class RoutePaths {
   static const String propertyManagement = '/property-management';
   static const String guestProfile = '/profile/guest';
   static const String userProfile = '/profile';
+  static const String rentEstimate = '/rent-estimate';
+  static const String managedProperties = '/managed';
+  static const String managedProperty = '/managed/:id';
+  static const String propertyPapers = '/papers/:type/:id';
+  static const String report = '/reports/:id';
+
+  static String papersOf(String type, String id) => '/papers/$type/$id';
 }
 
 /// Used by the temporary screen-jump list (concrete paths, :id replaced by 1).
@@ -54,4 +61,6 @@ const Map<String, String> kDevScreenRoutes = {
   'Property Management': '/property-management',
   'Profile - Guest': '/profile/guest',
   'Profile - Account': '/profile',
+  'Rent Estimate': '/rent-estimate',
+  'Managed Properties': '/managed',
 };

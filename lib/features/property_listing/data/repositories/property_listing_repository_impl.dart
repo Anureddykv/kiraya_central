@@ -3,7 +3,7 @@ import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/core/network/api_client.dart';
 import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 
-/// What the server made of a new listing.
+/// What the server made of a new or edited listing.
 class CreatedListing {
   const CreatedListing({
     required this.id,
@@ -18,7 +18,7 @@ class CreatedListing {
   /// Saved but hidden until the listing fee is paid.
   final bool requiresPayment;
 
-  /// Photos the server refused, with the reason. The listing is saved without them.
+  /// Photos and videos the server refused, with the reason. The listing is saved without them.
   final List<String> skippedFiles;
 
   factory CreatedListing.fromJson(Map<String, dynamic> j) => CreatedListing(
@@ -57,7 +57,51 @@ class PropertyListingRepositoryImpl {
     );
   }
 
-  Future<CreatedListing> createListing(PropertyDraft draft) async {
+  /// [onSent] is called once every byte is out: from then on the listing may be
+  /// saved even when no answer comes back.
+  Future<CreatedListing> createListing(PropertyDraft draft, {void Function()? onSent}) async =>
+      CreatedListing.fromJson(
+        (await _api.post<Map<String, dynamic>>(
+              _url,
+              data: await _form(draft),
+              options: _upload,
+              onSendProgress: _whenSent(onSent),
+            ))
+                .data ??
+            {},
+      );
+
+  Future<PropertyDraft> getForEditing(String type, String id) async =>
+      PropertyDraft.fromListing(
+        (await _api.get<Map<String, dynamic>>('$_url/$type/$id')).data ?? {},
+      );
+
+  /// Replaces the whole listing. Switching between rent and sale moves it, so
+  /// the answer says where it is now.
+  Future<CreatedListing> updateListing(
+    String type,
+    String id,
+    PropertyDraft draft, {
+    void Function()? onSent,
+  }) async =>
+      CreatedListing.fromJson(
+        (await _api.put<Map<String, dynamic>>(
+              '$_url/$type/$id',
+              data: await _form(draft),
+              options: _upload,
+              onSendProgress: _whenSent(onSent),
+            ))
+                .data ??
+            {},
+      );
+
+  Future<void> deletePhoto(String type, String id, int photoId) =>
+      _api.delete<dynamic>('$_url/$type/$id/photos/$photoId');
+
+  Future<void> deleteVideo(String type, String id, int videoId) =>
+      _api.delete<dynamic>('$_url/$type/$id/videos/$videoId');
+
+  Future<FormData> _form(PropertyDraft draft) async {
     final form = FormData.fromMap(
       draft.toFields(),
       // Repeats a field per value, as the server reads it ("photos", not "photos[]").
@@ -66,17 +110,20 @@ class PropertyListingRepositoryImpl {
     for (final path in draft.photos) {
       form.files.add(MapEntry('photos', await MultipartFile.fromFile(path)));
     }
-    final res = await _api.post<Map<String, dynamic>>(
-      _url,
-      data: form,
-      // Photos over a phone connection take far longer than an ordinary call.
-      options: Options(
-        sendTimeout: const Duration(minutes: 5),
-        receiveTimeout: const Duration(minutes: 2),
-      ),
-    );
-    return CreatedListing.fromJson(res.data ?? {});
+    for (final path in draft.videos) {
+      form.files.add(MapEntry('videos', await MultipartFile.fromFile(path)));
+    }
+    return form;
   }
+
+  /// Photos and videos over a phone connection take far longer than an ordinary call.
+  static final _upload = Options(
+    sendTimeout: const Duration(minutes: 15),
+    receiveTimeout: const Duration(minutes: 2),
+  );
+
+  static ProgressCallback? _whenSent(void Function()? onSent) =>
+      onSent == null ? null : (sent, total) => sent >= total ? onSent() : null;
 
   /// Starts the listing fee: what Razorpay's checkout needs.
   Future<Map<String, dynamic>> startPayment(String type, String id) async =>

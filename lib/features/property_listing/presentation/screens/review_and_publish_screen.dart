@@ -17,12 +17,14 @@ class ReviewAndPublishScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = findOrPutController(() => PropertyListingController());
     final profile = findOrPutController(() => ProfileController());
+    final isEdit = controller.editing.value != null;
     return ListingWizardScaffold(
       step: 6,
       stepLabel: 'Review',
-      title: 'Review & publish',
-      continueLabel: 'Publish listing',
+      title: isEdit ? 'Review & save' : 'Review & publish',
+      continueLabel: isEdit ? 'Save changes' : 'Publish listing',
       onContinue: () async {
+        if (isEdit) return ListingWizardScaffold.saveEdits(context);
         if (await controller.publishListing() && context.mounted) {
           context.go(RoutePaths.listingSubmitted);
         }
@@ -51,39 +53,50 @@ class ReviewAndPublishScreen extends StatelessWidget {
                     '₹${draft.price.trim()}${draft.isRent ? ' a month' : ''}',
                   ),
                   _Row('Area', '${draft.area.trim()} ${draft.areaUnit}'),
-                  _Row('Photos', '${draft.photos.length}'),
+                  _Row(
+                    'Photos',
+                    '${draft.savedPhotos.length + draft.photos.length}',
+                  ),
+                  if (draft.savedVideos.isNotEmpty || draft.videos.isNotEmpty)
+                    _Row(
+                      'Videos',
+                      '${draft.savedVideos.length + draft.videos.length}',
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.ink,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pricing',
-                    style: AppTextStyles.medium14.copyWith(
-                      color: AppColors.surface,
-                      fontWeight: FontWeight.w600,
+            // An edit costs nothing.
+            if (!isEdit) ...[
+              const SizedBox(height: 20),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.ink,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pricing',
+                      style: AppTextStyles.medium14.copyWith(
+                        color: AppColors.surface,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    profile.quota.value?.summary ??
-                        'We will tell you before you pay anything.',
-                    style: AppTextStyles.caption.copyWith(
-                      color: const Color(0xCCFFFFFF),
+                    const SizedBox(height: 4),
+                    Text(
+                      profile.quota.value?.summary ??
+                          'We will tell you before you pay anything.',
+                      style: AppTextStyles.caption.copyWith(
+                        color: const Color(0xCCFFFFFF),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 20),
             AppTextField(
               label: 'Your name',

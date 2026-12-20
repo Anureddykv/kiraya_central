@@ -1,3 +1,5 @@
+import 'package:kiraya_central/app/config/app_config.dart';
+
 /// A listing while it is being written. Choices hold what the screen shows;
 /// [toFields] turns them into the API's own names and codes.
 class PropertyDraft {
@@ -22,6 +24,10 @@ class PropertyDraft {
     this.description = '',
     this.amenityIds = const {},
     this.photos = const [],
+    this.videos = const [],
+    this.savedPhotos = const {},
+    this.savedVideos = const {},
+    this.kept = const {},
     this.contactName = '',
     this.contactPhone = '',
   });
@@ -35,6 +41,11 @@ class PropertyDraft {
     'Penthouse': 'penthouse',
     'House': 'single_family_home',
     'Plot': 'vacant_land',
+    'Row house': 'row_house',
+    'Studio': 'studio_apartment',
+    'Multi-family': 'multi_family_home',
+    'Retirement': 'retirement_community',
+    'Farmhouse': 'farm_house',
   };
   static const bhkOptions = {
     '1': '1',
@@ -72,8 +83,18 @@ class PropertyDraft {
   final String description;
   final Set<int> amenityIds;
 
-  /// Paths of the photos on this phone.
+  /// Paths of new photos and videos on this phone.
   final List<String> photos;
+  final List<String> videos;
+
+  /// What a listing being edited already has on the server: photo id -> address,
+  /// and video ids. Taking one out here removes it when the edit is saved.
+  final Map<int, String> savedPhotos;
+  final Set<int> savedVideos;
+
+  /// Fields set on the website that this form does not show. An edit replaces
+  /// the whole listing, so they are sent back as they came.
+  final Map<String, String> kept;
   final String contactName;
   final String contactPhone;
 
@@ -83,6 +104,12 @@ class PropertyDraft {
   bool get isPlot => propertyType == 'Plot';
 
   static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
+
+  /// "₹25,000" as 25000; null for anything but a whole number above zero.
+  static int? _whole(String s) {
+    final n = int.tryParse(s.replaceAll(RegExp(r'[₹,\s]'), ''));
+    return n != null && n > 0 ? n : null;
+  }
 
   /// What still has to be filled in on [step] (1-6), or null. The server checks
   /// the same things; this says so while the field is on screen.
@@ -96,13 +123,13 @@ class PropertyDraft {
           need(city.trim().isNotEmpty, 'Enter the city') ??
           need(state.isNotEmpty, 'Choose the state') ??
           need(RegExp(r'^\d{6}$').hasMatch(zip.trim()), 'Enter a 6-digit PIN code'),
-      3 => need((int.tryParse(_digits(price)) ?? 0) > 0, 'Enter the price in rupees') ??
-          need((int.tryParse(_digits(area)) ?? 0) > 0, 'Enter the area') ??
+      3 => need(_whole(price) != null, 'Enter the price in whole rupees') ??
+          need(_whole(area) != null, 'Enter the area as a whole number') ??
           need(
             year >= 1800 && year <= lastYear,
             'Enter the year it was built (1800 to $lastYear)',
           ),
-      5 => need(photos.isNotEmpty, 'Add at least one photo'),
+      5 => need(photos.isNotEmpty || savedPhotos.isNotEmpty, 'Add at least one photo'),
       6 => need(
           _digits(contactPhone).length >= 10,
           'Enter a phone number with at least 10 digits',
@@ -112,8 +139,15 @@ class PropertyDraft {
   }
 
   Map<String, dynamic> toFields() => {
+        'carParking': '0',
+        'lifts': '0',
+        'contactKind': 'owner',
+        'contactPhone': contactPhone.trim(),
+        ...kept,
         'type': isRent ? 'rent' : 'sell',
-        'typeOfProperty': propertyTypes[propertyType],
+        // A type typed in on the website goes back the way it was entered there.
+        'typeOfProperty': propertyTypes[propertyType] ?? 'other',
+        if (!propertyTypes.containsKey(propertyType)) 'propertyTypeOther': propertyType,
         'headline': title.trim(),
         'description': description.trim(),
         'streetAddress': address.trim(),
@@ -128,18 +162,14 @@ class PropertyDraft {
           'longitude': '$longitude',
         },
         'telephone': contactPhone.trim(),
-        'price': _digits(price),
-        'area': _digits(area),
+        'price': '${_whole(price) ?? ''}',
+        'area': '${_whole(area) ?? ''}',
         'sqFootage': areaUnits[areaUnit],
         'beds': isPlot ? '' : bhkOptions[bhk] ?? '',
         'bathroom': isPlot ? '' : bathrooms,
         'furnishing': isPlot ? '' : furnishingOptions[furnishing] ?? '',
         'constructionYear': yearBuilt.trim(),
-        'carParking': '0',
-        'lifts': '0',
-        'contactKind': 'owner',
         'contactName': contactName.trim(),
-        'contactPhone': contactPhone.trim(),
         'amenityIds': [for (final id in amenityIds) '$id'],
       };
 
@@ -162,6 +192,10 @@ class PropertyDraft {
     String? description,
     Set<int>? amenityIds,
     List<String>? photos,
+    List<String>? videos,
+    Map<int, String>? savedPhotos,
+    Set<int>? savedVideos,
+    ({double? lat, double? lng})? pin,
     String? contactName,
     String? contactPhone,
   }) =>
@@ -175,8 +209,8 @@ class PropertyDraft {
         city: city ?? this.city,
         state: state ?? this.state,
         zip: zip ?? this.zip,
-        latitude: latitude,
-        longitude: longitude,
+        latitude: pin == null ? latitude : pin.lat,
+        longitude: pin == null ? longitude : pin.lng,
         price: price ?? this.price,
         area: area ?? this.area,
         areaUnit: areaUnit ?? this.areaUnit,
@@ -186,14 +220,20 @@ class PropertyDraft {
         description: description ?? this.description,
         amenityIds: amenityIds ?? this.amenityIds,
         photos: photos ?? this.photos,
+        videos: videos ?? this.videos,
+        savedPhotos: savedPhotos ?? this.savedPhotos,
+        savedVideos: savedVideos ?? this.savedVideos,
+        kept: kept,
         contactName: contactName ?? this.contactName,
         contactPhone: contactPhone ?? this.contactPhone,
       );
 
   /// The same draft pinned to [lat], [lng], or unpinned when they are null.
   PropertyDraft pinnedAt(double? lat, double? lng) =>
-      PropertyDraft.fromJson({...toJson(), 'latitude': lat, 'longitude': lng});
+      copyWith(pin: (lat: lat, lng: lng));
 
+  /// A new listing's draft. Edits are not kept on the phone, so what only an
+  /// edit has ([savedPhotos], [savedVideos], [kept]) is left out.
   Map<String, dynamic> toJson() => {
         'listingType': listingType,
         'title': title,
@@ -215,6 +255,7 @@ class PropertyDraft {
         'description': description,
         'amenityIds': amenityIds.toList(),
         'photos': photos,
+        'videos': videos,
         'contactName': contactName,
         'contactPhone': contactPhone,
       };
@@ -242,8 +283,60 @@ class PropertyDraft {
       description: text('description'),
       amenityIds: {for (final id in j['amenityIds'] as List? ?? const []) id as int},
       photos: [for (final p in j['photos'] as List? ?? const []) '$p'],
+      videos: [for (final v in j['videos'] as List? ?? const []) '$v'],
       contactName: text('contactName'),
       contactPhone: text('contactPhone'),
+    );
+  }
+
+  /// One of my listings, from the API's edit form.
+  factory PropertyDraft.fromListing(Map<String, dynamic> data) {
+    final form = data['form'] as Map<String, dynamic>? ?? const {};
+    String text(String key) => '${form[key] ?? ''}';
+    String label(Map<String, String> labels, String code) => labels.entries
+        .firstWhere((e) => e.value == code, orElse: () => MapEntry(code, code))
+        .key;
+    final phone = text('telephone');
+    final contactPhone = text('contactPhone');
+    return PropertyDraft(
+      listingType: text('type') == 'sell' ? forSale : forRent,
+      title: text('headline'),
+      propertyType: label(propertyTypes, text('typeOfProperty')),
+      bhk: label(bhkOptions, text('beds')),
+      address: text('streetAddress'),
+      // Shown only when it differs; blank follows the address.
+      postalAddress:
+          text('postalAddress') == text('streetAddress') ? '' : text('postalAddress'),
+      city: text('city'),
+      state: text('state'),
+      zip: text('zip'),
+      latitude: double.tryParse(text('latitude')),
+      longitude: double.tryParse(text('longitude')),
+      price: text('price'),
+      area: text('area'),
+      areaUnit: label(areaUnits, text('sqFootage')),
+      bathrooms: text('bathroom'),
+      yearBuilt: text('constructionYear'),
+      furnishing: label(furnishingOptions, text('furnishing')),
+      description: text('description'),
+      amenityIds: {for (final id in data['amenityIds'] as List? ?? const []) id as int},
+      savedPhotos: {
+        for (final p in data['photos'] as List? ?? const [])
+          (p as Map)['id'] as int:
+              '${AppConfig.productionUrl}/images/listing/${Uri.encodeComponent('${p['name']}')}',
+      },
+      savedVideos: {for (final v in data['videos'] as List? ?? const []) (v as Map)['id'] as int},
+      kept: {
+        for (final key in const [
+          'carParking', 'lifts', 'specialOffer', 'reraNumber', 'videoLink',
+          'possession', 'availableFrom', 'contactKind', 'contactEmail',
+        ])
+          if (text(key).isNotEmpty) key: text(key),
+        if (form['priceNegotiable'] == true) 'priceNegotiable': 'on',
+        if (contactPhone.isNotEmpty && contactPhone != phone) 'contactPhone': contactPhone,
+      },
+      contactName: text('contactName'),
+      contactPhone: phone,
     );
   }
 }

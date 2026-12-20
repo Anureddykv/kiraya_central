@@ -16,6 +16,7 @@ import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 import 'package:kiraya_central/shared/widgets/contact_details_sheet.dart';
 import 'package:kiraya_central/core/services/website_links.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/account_settings_section.dart';
+import 'package:kiraya_central/features/profile/presentation/widgets/contact_sheet.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/profile_header.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/profile_menu_item.dart';
 import 'package:kiraya_central/shared/widgets/app_dialog.dart';
@@ -99,65 +100,15 @@ class UserProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               AccountSettingsSection(
-                title: AppStrings.settings,
-                children: [
-                  ProfileMenuItem(
-                    label: AppStrings.notifications,
-                    trailing: Switch(
-                      value: profile.notificationsEnabled.value,
-                      onChanged: profile.toggleNotifications,
-                      activeThumbColor: AppColors.surface,
-                      activeTrackColor: AppColors.ink,
-                    ),
-                  ),
-                  ProfileMenuItem(
-                    label: AppStrings.language,
-                    trailing: Text(profile.language.value,
-                        style: AppTextStyles.muted14),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(AppStrings.prototypePlatform,
-                              style: AppTextStyles.body14),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: AppColors.photoFallback,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          child: Row(
-                            children: [
-                              _mini(
-                                'IOS',
-                                profile.prototypePlatform.value == 'ios',
-                                () => profile.setPrototypePlatform('ios'),
-                              ),
-                              _mini(
-                                'ANDROID',
-                                profile.prototypePlatform.value == 'android',
-                                () => profile.setPrototypePlatform('android'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              AccountSettingsSection(
                 title: '',
                 children: [
                   ProfileMenuItem(
+                    label: AppStrings.managedProperties,
+                    onTap: () => context.push(RoutePaths.managedProperties),
+                  ),
+                  ProfileMenuItem(
                     label: AppStrings.helpAndContact,
-                    onTap: () => openWebsite('/contact'),
+                    onTap: () => showContactSheet(context),
                   ),
                   ProfileMenuItem(
                     label: AppStrings.termsOfUse,
@@ -240,6 +191,15 @@ class UserProfileScreen extends StatelessWidget {
     if (context.mounted) {
       showTopNotification(context, result.message, isError: !result.paid);
     }
+  }
+
+  static Future<void> _edit(BuildContext context, MyListing listing) async {
+    final problem = await findOrPutController(() => PropertyListingController())
+        .startEditing(listing.type, listing.id);
+    if (!context.mounted) return;
+    problem == null
+        ? context.push(RoutePaths.listingType)
+        : showTopError(context, problem);
   }
 
   static Future<void> _delete(
@@ -326,6 +286,14 @@ class UserProfileScreen extends StatelessWidget {
                     child: Text(listing.isLive ? 'View' : 'Pay to publish'),
                   ),
                 PopupMenuItem(
+                  value: () => _edit(context, listing),
+                  child: const Text('Edit'),
+                ),
+                PopupMenuItem(
+                  value: () => context.push(RoutePaths.papersOf(listing.type, listing.id)),
+                  child: const Text('Reports & documents'),
+                ),
+                PopupMenuItem(
                   value: () => _delete(context, profile, listing),
                   child: const Text('Delete'),
                 ),
@@ -371,35 +339,6 @@ class UserProfileScreen extends StatelessWidget {
             child: Text(status, style: AppTextStyles.caption),
           ),
         ],
-      ),
-    );
-  }
-
-  static Widget _mini(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x14101828),
-                    blurRadius: 1,
-                    offset: Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-        style: AppTextStyles.caption.copyWith(
-            color: selected ? AppColors.ink : AppColors.muted,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          ),
-        ),
       ),
     );
   }

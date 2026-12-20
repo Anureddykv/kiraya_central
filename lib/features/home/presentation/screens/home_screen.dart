@@ -230,12 +230,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
               SectionHeader(
                 title: 'New listings',
-                onSeeAll: () {
-                  final targetType = controller.isRent.value ? AppStrings.rent : AppStrings.buy;
-                  Get.delete<PropertySearchController>(force: true);
-                  Get.put(PropertySearchController(initialListingType: targetType));
-                  context.push(RoutePaths.searchResults);
-                },
+                onSeeAll: () => _seeAll(context, controller),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -279,13 +274,12 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               SectionHeader(
-                title: 'Near you',
-                onSeeAll: () {
-                  final targetType = controller.isRent.value ? AppStrings.rent : AppStrings.buy;
-                  Get.delete<PropertySearchController>(force: true);
-                  Get.put(PropertySearchController(initialListingType: targetType));
-                  context.push(RoutePaths.searchResults);
-                },
+                title: 'Homes in ${controller.selectedCity.value}',
+                onSeeAll: () => _seeAll(
+                  context,
+                  controller,
+                  near: controller.selectedCity.value,
+                ),
               ),
               const SizedBox(height: 12),
               Padding(
@@ -357,6 +351,12 @@ class HomeScreen extends StatelessWidget {
         }),
       ),
     );
+  }
+
+  void _seeAll(BuildContext context, HomeController home, {String? near}) {
+    findOrPutController(() => PropertySearchController())
+        .browse(home.isRent.value ? AppStrings.rent : AppStrings.buy, near: near);
+    context.push(RoutePaths.searchResults);
   }
 
   Widget _androidSeg(

@@ -80,6 +80,12 @@ class DemoListing {
   bool get hasPhone =>
       (telephone ?? '').replaceAll(RegExp(r'\D'), '').length >= 10;
 
+  /// The owner's own videos (the API gives their file numbers), then the link.
+  List<String> get videoUrls => [
+        for (final v in videos) '${AppConfig.instance.baseUrl}/api/files/media/$v',
+        if ((videoLink ?? '').isNotEmpty) videoLink!,
+      ];
+
   static const _furnishing = {
     'unfurnished': 'Unfurnished',
     'semi_furnished': 'Semi-furnished',
@@ -107,18 +113,20 @@ class DemoListing {
       if (price >= 100000) return '₹${short(price / 100000)} L';
     }
 
-    final str = price.toInt().toString();
-    if (str.length <= 3) {
-      return isSale ? '₹$str' : '₹$str/month';
-    }
+    return isSale ? formatRupees(price) : '${formatRupees(price)}/month';
+  }
+
+  /// ₹1,25,000
+  static String formatRupees(num amount) {
+    final str = amount.toInt().toString();
+    if (str.length <= 3) return '₹$str';
     final lastThree = str.substring(str.length - 3);
     final remaining = str.substring(0, str.length - 3);
     final formattedRemaining = remaining.replaceAllMapped(
       RegExp(r'(\d+?)(?=(\d{2})+$)'),
       (m) => '${m[1]},',
     );
-    final formatted = '$formattedRemaining,$lastThree';
-    return isSale ? '₹$formatted' : '₹$formatted/month';
+    return '₹$formattedRemaining,$lastThree';
   }
 
   factory DemoListing.fromJson(Map<String, dynamic> json) {

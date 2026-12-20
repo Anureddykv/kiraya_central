@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -9,9 +10,12 @@ import 'package:kiraya_central/features/authentication/presentation/controllers/
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
+import 'package:kiraya_central/features/managed/data/models/report_sections.dart';
 import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
+import 'package:kiraya_central/features/search/data/repositories/search_repository_impl.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
+import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:material_ui/material_ui.dart' show RangeValues;
 
@@ -102,7 +106,64 @@ void main() {
     });
   });
 
+  group('one phone, two people', () {
+    Future<void> signInAsBala() async {
+      server.answers['POST $_v1/auth/login'] = (200, {
+        'token': 'token-b',
+        'user': {'id': 8, 'name': 'Bala', 'email': 'bala@example.test'},
+      });
+      await signIn();
+    }
+
+    test("a listing draft comes back for its writer and is never shown to someone else", () async {
+      await signIn();
+      final wizard = Get.find<PropertyListingController>();
+      await settle();
+      wizard.edit((d) => d.copyWith(title: "Asha's villa"));
+      auth().logout();
+      await settle();
+      final asha = {...server.answers};
+      await signInAsBala();
+      expect((wizard.draft.value.title, wizard.draft.value.contactName), ('', 'Bala'));
+      auth().logout();
+      server.answers
+        ..clear()
+        ..addAll(asha);
+      await signIn();
+      expect(wizard.draft.value.title, "Asha's villa");
+    });
+
+    test('what was still loading at sign-out is dropped', () async {
+      await signIn();
+      final listings = server.held['GET $_v1/me/listings'] = Completer();
+      final saved = server.held['GET $_v1/me/favourites'] = Completer();
+      final profile = Get.find<ProfileController>();
+      final favourites = Get.find<FavoritesController>();
+      final loads = Future.wait([profile.load(), favourites.load()]);
+      await settle();
+      auth().logout();
+      listings.complete();
+      saved.complete();
+      await loads;
+      expect(profile.profile.value, isNull);
+      expect(profile.myListings, isEmpty);
+      expect(favourites.savedListings, isEmpty);
+    });
+  });
+
   group('search', () {
+    test('"See all" starts clean, around a place only when asked', () async {
+      final search = Get.find<PropertySearchController>()..setBhkFilter('2');
+      search.browse('Buy', near: 'Hyderabad');
+      await settle();
+      expect(server.to('GET $_v1/properties').last.uri.queryParameters, containsPair('near', 'Hyderabad'));
+      search.browse('Buy');
+      await settle();
+      final asked = server.to('GET $_v1/properties').last.uri.queryParameters;
+      expect(asked['type'], 'sell');
+      expect(asked.keys, isNot(anyOf(contains('near'), contains('beds'))));
+    });
+
     test('every filter reaches the server in its own codes', () async {
       final search = Get.find<PropertySearchController>();
       await settle();
@@ -273,7 +334,10 @@ void main() {
       expect(empty.problemIn(1), 'Give the listing a title');
       expect(empty.problemIn(2), 'Enter the address');
       expect(full.copyWith(zip: '5000').problemIn(2), 'Enter a 6-digit PIN code');
-      expect(empty.problemIn(3), 'Enter the price in rupees');
+      expect(empty.problemIn(3), 'Enter the price in whole rupees');
+      // "25000.00" must never go out as 25,00,000.
+      expect(full.copyWith(price: '25000.00').problemIn(3), 'Enter the price in whole rupees');
+      expect(full.copyWith(area: '266.67').problemIn(3), 'Enter the area as a whole number');
       expect(full.copyWith(yearBuilt: '1700').problemIn(3), startsWith('Enter the year'));
       expect(empty.problemIn(5), 'Add at least one photo');
       expect(full.copyWith(contactPhone: '123').problemIn(6), contains('10 digits'));
@@ -330,6 +394,94 @@ void main() {
       expect(w.draft.value.title, 'Villa');
     });
 
+    test('an answer lost after sending does not invite a second copy', () async {
+      server.lost.add('POST $_v1/me/listings');
+      final w = wizard()..edit((_) => full.copyWith(photos: [photo.path]));
+      expect(await w.publishListing(), isFalse);
+      expect(w.validationError.value, contains('check My listings before trying again'));
+    });
+
+    test("a new address never keeps the old one's PIN code", () async {
+      final w = wizard()..edit((_) => full);
+      await w.pickAddress(const PlaceSuggestion(
+        id: '1',
+        label: 'Bandra West',
+        place: PlaceDetails(address: 'Bandra West', city: 'Mumbai', state: 'Maharashtra', zip: '', lat: 19, lng: 72),
+      ));
+      expect((w.draft.value.city, w.draft.value.zip), ('Mumbai', ''));
+      expect(w.draft.value.problemIn(2), 'Enter a 6-digit PIN code');
+    });
+
+    test('a video over 50 MB is refused before it is uploaded', () async {
+      final big = File('${photo.parent.path}/tour.mp4')..openSync(mode: FileMode.write).truncateSync(51 * 1024 * 1024);
+      final w = PropertyListingController(pickVideo: () async => big.path);
+      await w.addVideo();
+      expect(w.draft.value.videos, isEmpty);
+      expect(w.validationError.value, contains('50 MB'));
+    });
+
+    group('editing', () {
+      const url = '$_v1/me/listings/rent/5';
+
+      test('sends back what the form does not show, and swaps photos after saving', () async {
+        server.answers['PUT $url'] = (200, {'type': 'sell', 'id': 12, 'uploadErrors': <String>[]});
+        final w = wizard();
+        expect(await w.startEditing('rent', '5'), isNull);
+        expect((w.draft.value.propertyType, w.draft.value.bhk, w.draft.value.postalAddress), ('Farm Shed', '2', ''));
+        w
+          ..edit((d) => d.copyWith(title: 'New title', listingType: PropertyDraft.forSale))
+          ..removeSavedPhoto(71)
+          ..removeSavedVideo(81);
+        await w.addPhotos();
+        expect(await w.saveEdits(), (message: 'Changes saved', complete: true));
+
+        final form = server.to('PUT $url').single.data as FormData;
+        final sent = Map.fromEntries(form.fields);
+        final was = FakeServer.ownListing['form']! as Map<String, Object>;
+        for (final key in [
+          'carParking', 'lifts', 'specialOffer', 'reraNumber', 'possession', 'availableFrom',
+          'contactKind', 'contactEmail', 'contactPhone', 'telephone', 'price', 'area', 'sqFootage',
+          'beds', 'bathroom', 'furnishing', 'state', 'zip', 'latitude', 'longitude', 'constructionYear',
+        ]) {
+          expect(sent[key], was[key], reason: key);
+        }
+        expect(
+          [sent['headline'], sent['type'], sent['priceNegotiable'], sent['typeOfProperty'], sent['propertyTypeOther']],
+          ['New title', 'sell', 'on', 'other', 'Farm Shed'],
+        );
+        expect([for (final f in form.files) f.key], ['photos']);
+        // The listing moved to sale 12, so that is where the old files are removed.
+        expect(
+          [for (final c in server.calls.where((c) => c.method == 'DELETE')) c.uri.path],
+          ['$_v1/me/listings/sell/12/photos/71', '$_v1/me/listings/sell/12/videos/81'],
+        );
+        expect(w.editing.value, isNull);
+      });
+
+      test('a refusal keeps the edit open; a photo that stays is mentioned', () async {
+        server.answers['PUT $url'] = (400, {'error': 'Enter a 10-digit phone number'});
+        final w = wizard();
+        await w.startEditing('rent', '5');
+        w.removeSavedPhoto(71);
+        expect(await w.saveEdits(), isNull);
+        expect(w.validationError.value, 'Enter a 10-digit phone number');
+        expect(w.editing.value, isNotNull);
+
+        server.answers['PUT $url'] = (200, {'type': 'rent', 'id': 5, 'uploadErrors': <String>[]});
+        server.answers['DELETE $url/photos/71'] = (409, {'error': 'A listing needs at least one photo.'});
+        expect(await w.saveEdits(), (message: 'Saved, but: A listing needs at least one photo.', complete: false));
+      });
+
+      test('a new listing being written is still there afterwards', () async {
+        final w = wizard()..edit((_) => full);
+        await w.startEditing('rent', '5');
+        expect(w.draft.value.title, 'Old title');
+        w.stopEditing();
+        expect(w.draft.value.title, 'Villa');
+        expect(w.draft.value.kept, isEmpty);
+      });
+    });
+
     group('the fee', () {
       const done = {
         'razorpay_order_id': 'o',
@@ -350,8 +502,31 @@ void main() {
 
       test('closing the checkout pays nothing and verifies nothing', () async {
         final result = await wizard().payFee('rent', '2');
-        expect((result.paid, result.message), (false, 'Payment cancelled.'));
+        expect(result.paid, isFalse);
+        expect(result.message, startsWith('Payment cancelled.'));
         expect(server.to('POST $_v1/payments/verify'), isEmpty);
+      });
+
+      test('money taken but not confirmed never reads as "try again"', () async {
+        final w = wizard(checkout: (_) async => done);
+        server.lost.add('POST $_v1/payments/verify');
+        final result = await w.payFee('rent', '2');
+        expect(result.paid, isFalse);
+        expect(result.message, contains('Do not pay again'));
+      });
+
+      test('a checkout closed by mistake opens again while the server holds the order', () async {
+        const pay = 'POST $_v1/me/listings/rent/2/payment';
+        server.answers[pay] = (200, {'orderId': 'order-1'});
+        final opened = <Object?>[];
+        final w = wizard(checkout: (order) async {
+          opened.add(order['orderId']);
+          return null;
+        });
+        await w.payFee('rent', '2');
+        server.answers[pay] = (409, {'error': 'In progress.', 'code': 'payment-in-progress'});
+        await w.payFee('rent', '2');
+        expect(opened, ['order-1', 'order-1']);
       });
 
       test('an already paid listing is fine; one mid-payment says to wait', () async {
@@ -362,6 +537,33 @@ void main() {
             (409, {'error': 'A payment is in progress.', 'code': 'payment-in-progress'});
         expect(await wizard().payFee('rent', '2'), (paid: false, message: 'A payment is in progress.'));
       });
+    });
+  });
+
+  test('a callback tells the team which service, in its own code', () async {
+    final services = Get.find<ServicesController>();
+    await services.requestCallback('Tenant finding', name: 'Asha', phone: '9876543210');
+    await services.requestCallback('Property management', name: 'Asha', phone: '9876543210');
+    expect(
+      [for (final c in server.to('POST $_v1/enquiries')) (c.data as Map)['service']],
+      ['tenant-finding', null],
+    );
+  });
+
+  group("a monthly statement's last line", () {
+    String? last(int received, int fee, int paid) => reportSections('statement', {
+          'rentReceived': received,
+          'managementFee': fee,
+          'paidToOwner': paid,
+        }).firstWhere((s) => s.title == 'Summary').rows.map((r) => '${r.$1} ${r.$2}').last;
+
+    test('says who owes whom', () {
+      expect(last(30000, 3000, 20000), 'Still to be paid to you ₹7,000');
+      expect(last(30000, 3000, 27000), 'Paid to you ₹27,000');
+      expect(last(30000, 3000, 30000), 'Paid in advance ₹3,000');
+      // An empty month with a fee: the owner owes it, nothing was "paid in advance".
+      expect(last(0, 3000, 0), 'Due from you ₹3,000');
+      expect(last(0, 3000, 1000), 'Total due from you ₹4,000');
     });
   });
 }

@@ -54,9 +54,12 @@ lib/
    - Direct owner contact actions (Call, WhatsApp) & interactive visit scheduling modal.
 5. **Property Listing Wizard**:
    - 6-step publishing flow (Property type, Location, Price & size, Details & amenities, Photos, Review & publish).
-   - Draft saving and submission confirmation, with Razorpay payment when a listing has a fee.
+   - Photos and videos, draft saving and submission confirmation, with Razorpay payment when a listing has a fee.
+   - The same form edits a published listing.
 6. **Profile & Services**:
-   - Guest & User profile management, saved properties (favorites), visit requests, notification settings, and prototyping platform switcher.
+   - Guest & User profile management, saved properties (favorites), own listings and visit requests.
+   - Properties managed by Kiraya Central: visit photos and videos, reports and documents.
+   - Rent estimate (one a day).
    - Home services (Property management, tenant finding & verification, rental agreements, rent collection, NRI services).
 
 ---

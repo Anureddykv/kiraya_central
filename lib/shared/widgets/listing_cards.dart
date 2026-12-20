@@ -381,8 +381,14 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Text(title, style: AppTextStyles.title),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.title,
+            ),
+          ),
           if (onSeeAll != null)
             GestureDetector(
               onTap: onSeeAll,

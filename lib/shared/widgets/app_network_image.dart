@@ -10,6 +10,7 @@ class AppNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.headers,
   });
 
   final String imageUrl;
@@ -17,11 +18,15 @@ class AppNetworkImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
 
+  /// For a picture only its owner may see.
+  final Map<String, String>? headers;
+
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isEmpty) return _placeholder(noPhoto: true);
     return Image.network(
       imageUrl,
+      headers: headers,
       width: width,
       height: height,
       fit: fit,

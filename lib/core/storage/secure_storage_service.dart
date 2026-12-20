@@ -22,11 +22,14 @@ class SecureStorageService {
     }
   }
 
-  Future<void> write(String key, Map<String, dynamic> value) async {
+  /// False when it could not be saved.
+  Future<bool> write(String key, Map<String, dynamic> value) async {
     try {
       await _storage.write(key: key, value: jsonEncode(value));
+      return true;
     } catch (e) {
       debugPrint('[STORAGE] write $key failed: ${e.runtimeType}');
+      return false;
     }
   }
 

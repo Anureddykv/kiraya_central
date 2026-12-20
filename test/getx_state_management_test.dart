@@ -22,12 +22,14 @@ import 'package:kiraya_central/features/profile/presentation/controllers/profile
 import 'package:kiraya_central/features/profile/presentation/screens/guest_profile_screen.dart';
 import 'package:kiraya_central/features/profile/presentation/screens/user_profile_screen.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/nearby_places.dart';
 import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/screens/property_location_screen.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
 import 'package:kiraya_central/features/search/presentation/screens/search_results_screen.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
+import 'package:kiraya_central/features/services/presentation/screens/rent_estimate_screen.dart';
 import 'package:kiraya_central/features/splash/presentation/controllers/splash_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
@@ -185,8 +187,7 @@ void main() {
   });
 
 
-  testWidgets('GuestProfileScreen toggles platform and notifications via ProfileController',
-      (tester) async {
+  testWidgets('Help & contact sends the message to the team', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -194,17 +195,77 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    final profile = Get.find<ProfileController>();
-    expect(profile.prototypePlatform.value, 'android');
-
-    await tester.tap(find.text('IOS'));
+    await tester.tap(find.text('Help & contact'));
     await tester.pumpAndSettle();
-    expect(profile.prototypePlatform.value, 'ios');
-
-    await tester.tap(find.byType(Switch));
+    await tester.enterText(find.byType(TextField).at(0), 'Asha');
+    await tester.enterText(find.byType(TextField).at(1), 'not-an-email');
+    await tester.enterText(find.byType(TextField).at(2), 'Hello');
+    await tester.tap(find.text('Send message'));
     await tester.pumpAndSettle();
-    expect(profile.notificationsEnabled.value, isFalse);
+    expect(find.text('Please enter a valid email address'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), 'asha@example.test');
+    await tester.tap(find.text('Send message'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(
+      server.to('POST /api/mobile/v1/contact').single.data,
+      {'name': 'Asha', 'email': 'asha@example.test', 'message': 'Hello'},
+    );
+  });
+
+  testWidgets('Rent estimate checks the form, then shows the rent', (tester) async {
+    tester.view.physicalSize = const Size(430, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    server.answers['POST /api/mobile/v1/market-analysis/estimate'] =
+        (200, {'roundedPred': 32000, 'reasoning': 'Close to offices.'});
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const RentEstimateScreen()),
+    );
+    await tester.pumpAndSettle();
+    Future<void> choose(int dropdown, String option) async {
+      await tester.tap(find.byType(DropdownButton<String>).at(dropdown));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose(0, 'Hyderabad');
+    await tester.tap(find.text('Estimate the rent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose an area from the list'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Kondapur');
+    await tester.enterText(find.byType(TextField).last, '1,200');
+    await choose(1, '2');
+    await choose(2, 'Furnished');
+    await tester.tap(find.text('Estimate the rent'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹32,000/month'), findsOneWidget);
+    expect(
+      server.to('POST /api/mobile/v1/market-analysis/estimate').single.data,
+      {'city': 'Hyderabad', 'area': 'Kondapur', 'size': 1200, 'bhk': 2, 'furnishing': 'Furnished'},
+    );
+  });
+
+  testWidgets('A home on the map lists what is nearby', (tester) async {
+    server.answers['GET /api/mobile/v1/listings/rent/1/nearby'] = (200, {
+      'items': [
+        {'name': 'Public School', 'category': 'School', 'metres': 454},
+        {'name': 'Kondapur Station', 'category': 'Transport', 'metres': 1260},
+      ],
+    });
+    final listing = DemoListing.fromJson(
+      FakeServer.listing(1, extra: {'latitude': 17.4, 'longitude': 78.3}),
+    );
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: Scaffold(body: NearbyPlaces(listing: listing))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('450 m'), findsOneWidget);
+    expect(find.text('1.3 km'), findsOneWidget);
   });
 
   testWidgets('PropertyLocationScreen says what is missing',

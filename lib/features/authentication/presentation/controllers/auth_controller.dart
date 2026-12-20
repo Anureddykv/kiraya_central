@@ -79,7 +79,10 @@ class AuthController extends GetxController {
     _use(session);
     unawaited(
       _authRepository.refreshToken().then<void>((fresh) async {
-        if (isLoggedIn.value) await _start(fresh);
+        // Only the token changes: the profile may have filled in the phone by now.
+        if (currentUser.value?.id != session.user.id) return;
+        _api.setBearerToken(fresh.token);
+        await _storage.write(StorageKeys.session, fresh.toJson());
       }).catchError((Object _) {}),
     );
   }
@@ -147,6 +150,10 @@ class AuthController extends GetxController {
 
   GoogleSignIn get _google => GoogleSignIn(
         scopes: ['email', 'profile'],
+        // Android finds its own by package name; iOS has to be told.
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? AppConfig.googleIosClientId
+            : null,
         serverClientId: AppConfig.googleServerClientId,
       );
 

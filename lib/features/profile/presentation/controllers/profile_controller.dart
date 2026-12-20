@@ -14,8 +14,6 @@ class ProfileController extends GetxController {
   static String detectDefaultPlatform() =>
       defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
-  final notificationsEnabled = true.obs;
-  final language = 'English'.obs;
   final prototypePlatform = detectDefaultPlatform().obs;
 
   bool get isAndroidPlatform => prototypePlatform.value == 'android';
@@ -37,7 +35,12 @@ class ProfileController extends GetxController {
     if (auth.isLoggedIn.value) load();
   }
 
+  /// Answers that arrive after signing out, or after a newer load, are dropped.
+  int _request = 0;
+
   void _clear() {
+    _request++;
+    isLoading.value = false;
     profile.value = null;
     myListings.clear();
     quota.value = null;
@@ -46,6 +49,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> load() async {
+    final request = ++_request;
     isLoading.value = true;
     hasError.value = false;
     try {
@@ -54,14 +58,15 @@ class ProfileController extends GetxController {
         _repository.getMyListings(),
         _repository.getVisitRequests(),
       ).wait;
+      if (request != _request) return;
       _show(me);
       myListings.assignAll(listings);
       quota.value = left;
       visitRequests.assignAll(visits);
     } catch (_) {
-      hasError.value = true;
+      if (request == _request) hasError.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _request) isLoading.value = false;
     }
   }
 
@@ -108,13 +113,5 @@ class ProfileController extends GetxController {
     } catch (e) {
       return messageFor(e, fallback: 'Could not delete the listing.');
     }
-  }
-
-  void toggleNotifications(bool value) {
-    notificationsEnabled.value = value;
-  }
-
-  void setPrototypePlatform(String platform) {
-    prototypePlatform.value = platform;
   }
 }

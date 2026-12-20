@@ -10,15 +10,8 @@ import 'package:kiraya_central/shared/models/demo_listing.dart';
 enum SearchSortOption { newest, priceLowToHigh, priceHighToLow }
 
 class PropertySearchController extends GetxController {
-  PropertySearchController({
-    SearchRepositoryImpl? searchRepository,
-    String? initialListingType,
-  }) : _searchRepository = searchRepository ?? SearchRepositoryImpl() {
-    if (initialListingType != null) {
-      listingTypeFilter.value = initialListingType;
-      budgetRange.value = defaultBudget;
-    }
-  }
+  PropertySearchController({SearchRepositoryImpl? searchRepository})
+      : _searchRepository = searchRepository ?? SearchRepositoryImpl();
 
   final SearchRepositoryImpl _searchRepository;
 
@@ -306,6 +299,14 @@ class PropertySearchController extends GetxController {
     _clearFilters();
     selectedLocality.value = null;
     fetchResults(reset: true);
+  }
+
+  /// "See all" on the home page: every home of one [type], around [near] if given.
+  void browse(String type, {String? near}) {
+    _clearFilters();
+    selectedLocality.value = near;
+    sortBy.value = SearchSortOption.newest;
+    setListingTypeFilter(type);
   }
 
   void cycleSortOption() {
