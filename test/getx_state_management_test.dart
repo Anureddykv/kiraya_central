@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,9 +13,7 @@ import 'package:kiraya_central/app/router/app_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/shell/bottom_navigation_controller.dart';
 import 'package:kiraya_central/app/theme/app_theme.dart';
-import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
-import 'package:kiraya_central/features/authentication/presentation/screens/phone_verification_screen.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/features/favorites/presentation/screens/saved_properties_screen.dart';
 import 'package:kiraya_central/features/home/presentation/controllers/home_controller.dart';
@@ -33,6 +32,17 @@ import 'package:kiraya_central/features/splash/presentation/controllers/splash_c
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 
+import 'support/fake_server.dart';
+
+/// Signs in and lets what that loads (saved homes, profile) arrive.
+Future<void> signIn() async {
+  await Get.find<AuthController>().loginWithEmail(
+    emailInput: 'asha@example.test',
+    passwordInput: 'pw',
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 50));
+}
+
 const testListing = DemoListing(
   id: '1',
   title: 'Test Listing',
@@ -40,12 +50,14 @@ const testListing = DemoListing(
   city: 'Hyderabad',
   priceLabel: '₹30,000/month',
   meta: '3 BHK · 1,500 sq ft',
-  image: 'https://www.kirayacentral.com/images/listing/test.jpg',
+  image: '',
   badge: 'For rent',
   isSale: false,
   description: 'Test description',
   telephone: '+919876543210',
 );
+
+late FakeServer server;
 
 void main() {
   setUpAll(() {
@@ -54,6 +66,8 @@ void main() {
 
   setUp(() {
     Get.reset();
+    FlutterSecureStorage.setMockInitialValues({});
+    server = FakeServer();
     AppBindings().dependencies();
   });
 
@@ -74,109 +88,10 @@ void main() {
     expect(Get.find<ServicesController>(), isNotNull);
   });
 
-  test('AuthController handles phone masking, OTP validation, and logout', () async {
-    final auth = Get.find<AuthController>();
-    auth.setPhoneNumber('91234 56789');
-    expect(auth.maskedPhone, '+91 ·· ····· 6789');
 
-    expect(auth.isOtpReady, isFalse);
-    expect(await auth.verifyOtp(), isFalse);
-    expect(auth.errorMessage.value, isNotNull);
 
-    auth.setRole(UserRole.owner);
-    auth.setFullName('Ananya');
-    auth.setOtpCode('999999');
-    expect(await auth.verifyOtp(), isFalse);
-    expect(auth.errorMessage.value, 'Incorrect code. Try again.');
 
-    auth.setOtpCode('123456');
-    expect(auth.isOtpReady, isTrue);
-    auth.resendSeconds.value = 0;
-    auth.resendOtp();
-    expect(auth.otpCode.value, '');
-    expect(auth.isOtpReady, isFalse);
 
-    auth.setOtpCode('123456');
-    expect(auth.isOtpReady, isTrue);
-    expect(await auth.verifyOtp(), isTrue);
-    expect(auth.isLoggedIn.value, isTrue);
-    expect(auth.currentUser.value?.name, 'Ananya');
-    expect(auth.currentUser.value?.role, UserRole.owner);
-
-    auth.logout();
-    expect(auth.isLoggedIn.value, isFalse);
-    expect(auth.currentUser.value, isNull);
-  });
-
-  test('HomeController filters listings by rent/buy mode and category', () {
-    final home = Get.find<HomeController>();
-    expect(home.isRent.value, isTrue);
-    expect(home.filteredListings.every((l) => !l.isSale), isTrue);
-
-    home.setRentMode(false);
-    expect(home.filteredListings.every((l) => l.isSale), isTrue);
-    expect(home.filteredListings.length, 1);
-
-    home.setRentMode(true);
-    home.selectCategory('Apartment');
-    expect(
-      home.filteredListings.every(
-        (l) => l.title.toLowerCase().contains('apartment'),
-      ),
-      isTrue,
-    );
-  });
-
-  test('PropertySearchController filters, sorts, and manages recent searches', () {
-    final search = Get.find<PropertySearchController>();
-    expect(search.results.length, 10);
-
-    search.selectLocality('Kondapur');
-    expect(search.results.length, 1);
-    expect(search.results.first.locality, 'Kondapur');
-
-    search.clearLocalityFilter();
-    search.cycleSortOption();
-    expect(search.sortBy.value, SearchSortOption.priceLowToHigh);
-
-    search.applySearch('Hitech City');
-    expect(search.recentSearches.first, 'Hitech City');
-
-    search.clearRecentSearches();
-    expect(search.recentSearches, isEmpty);
-  });
-
-  test('PropertyListingController updates draft and publishes to ProfileController', () {
-    final listing = Get.find<PropertyListingController>();
-    final profile = Get.find<ProfileController>();
-    final initialCount = profile.myListings.length;
-
-    listing.setListingType('For sale');
-    listing.setPropertyType('Villa');
-    listing.setBhk('4');
-    listing.setLocality('Jubilee Hills');
-    listing.setMonthlyRent('25000000');
-    listing.toggleAmenity('Gym');
-    listing.addSamplePhoto();
-
-    expect(listing.draft.value.photos.length, 1);
-    expect(listing.draft.value.amenities.contains('Gym'), isTrue);
-
-    listing.publishListing();
-    expect(profile.myListings.length, initialCount + 1);
-    expect(profile.myListings.first.title, '4 BHK, Jubilee Hills');
-    expect(profile.myListings.first.status, 'Under review');
-  });
-
-  test('PropertyDetailsController schedules visit into ProfileController', () {
-    final details = Get.find<PropertyDetailsController>();
-    final profile = Get.find<ProfileController>();
-    final initialVisits = profile.visitRequests.length;
-
-    details.scheduleVisit(testListing);
-    expect(details.isVisitScheduled(testListing.id), isTrue);
-    expect(profile.visitRequests.length, initialVisits + 1);
-  });
 
   testWidgets('PropertyDetailsController triggers call, whatsapp, and share actions',
       (tester) async {
@@ -245,6 +160,7 @@ void main() {
   testWidgets('SavedPropertiesScreen updates reactively via FavoritesController',
       (tester) async {
     final favorites = Get.find<FavoritesController>();
+    await tester.runAsync(signIn);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -254,43 +170,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('3 listings saved'), findsOneWidget);
-
-    favorites.toggleSaved('1');
-    await tester.pumpAndSettle();
-
     expect(find.text('2 listings saved'), findsOneWidget);
 
-    favorites.toggleSaved('2');
-    favorites.toggleSaved('3');
+    await tester.runAsync(() => favorites.toggleSaved(favorites.savedListings.first));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 listing saved'), findsOneWidget);
+
+    await tester.runAsync(() => favorites.toggleSaved(favorites.savedListings.first));
     await tester.pumpAndSettle();
 
     expect(find.text('No saved listings'), findsOneWidget);
     expect(find.text('Browse listings'), findsOneWidget);
   });
 
-  testWidgets('PhoneVerificationScreen enables Verify button on 6-digit OTP',
-      (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const PhoneVerificationScreen(),
-      ),
-    );
-    await tester.pump();
-
-    final auth = Get.find<AuthController>();
-    expect(auth.isOtpReady, isFalse);
-
-    final fields = find.byType(TextField);
-    for (var i = 0; i < 6; i++) {
-      await tester.enterText(fields.at(i), '${i + 1}');
-    }
-    await tester.pump();
-
-    expect(auth.otpCode.value, '123456');
-    expect(auth.isOtpReady, isTrue);
-  });
 
   testWidgets('GuestProfileScreen toggles platform and notifications via ProfileController',
       (tester) async {
@@ -314,7 +207,7 @@ void main() {
     expect(profile.notificationsEnabled.value, isFalse);
   });
 
-  testWidgets('PropertyLocationScreen shows validation error when locality is empty',
+  testWidgets('PropertyLocationScreen says what is missing',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -327,10 +220,10 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Locality is required to continue'), findsOneWidget);
+    expect(find.text('Enter the address'), findsOneWidget);
   });
 
-  testWidgets('PropertyDetailsBody opens Schedule a visit sheet and confirms visit',
+  testWidgets('PropertyDetailsBody opens Schedule a visit sheet and sends the request',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -346,13 +239,26 @@ void main() {
     expect(find.text('Schedule a visit'), findsOneWidget);
     expect(find.text('Select date and time'), findsOneWidget);
 
-    await tester.tap(find.text('Mon 9'));
-    await tester.tap(find.text('11:00 AM'));
+    await tester.tap(find.byType(ChoiceChip).first);
+    await tester.tap(find.text('Morning · 9am–12pm'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Confirm visit'), findsOneWidget);
-    await tester.tap(find.text('Confirm visit'));
+    await tester.tap(find.text('Request visit'));
     await tester.pumpAndSettle();
+    expect(find.text('Please enter your name'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Asha Rao');
+    await tester.enterText(find.byType(TextField).last, '9876543210');
+    await tester.tap(find.text('Request visit'));
+    await tester.pumpAndSettle();
+    // Let the confirmation banner finish.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(
+      server.to('POST /api/mobile/v1/listings/rent/1/visits'),
+      hasLength(1),
+    );
 
     expect(find.text('Requested'), findsOneWidget);
   });
@@ -381,27 +287,6 @@ void main() {
     expect(nav.currentIndex.value, 2);
   });
 
-  testWidgets('PhoneVerificationScreen shows red inline error for wrong OTP',
-      (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const PhoneVerificationScreen(),
-      ),
-    );
-    await tester.pump();
-
-    final fields = find.byType(TextField);
-    for (var i = 0; i < 6; i++) {
-      await tester.enterText(fields.at(i), '9');
-    }
-    await tester.pump();
-
-    await tester.tap(find.text('Verify'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Incorrect code. Try again.'), findsOneWidget);
-  });
 
   testWidgets('SearchResultsScreen opens Filters sheet and shows empty results state',
       (tester) async {
@@ -415,7 +300,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('11 homes'), findsOneWidget);
+    expect(find.text('12 homes'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.tune));
     await tester.pumpAndSettle();
@@ -424,17 +309,21 @@ void main() {
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
-    search.updateQuery('nonexistent-locality-xyz');
+    server.answers['GET /api/mobile/v1/properties'] =
+        (200, {'items': <Object>[], 'total': 0, 'relaxed': <String>[], 'nearFound': true});
+    search.retry();
     await tester.pumpAndSettle();
     expect(find.text('No results found'), findsOneWidget);
 
+    server.answers.clear();
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
-    expect(find.text('11 homes'), findsOneWidget);
+    expect(find.text('12 homes'), findsOneWidget);
   });
 
   testWidgets('UserProfileScreen opens Log out confirmation dialog',
       (tester) async {
+    await tester.runAsync(signIn);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -457,6 +346,7 @@ void main() {
   });
 
   testWidgets('GoRouter navigates across bottom tabs cleanly', (tester) async {
+    await tester.runAsync(signIn);
     appRouter.go(RoutePaths.home);
     await tester.pumpWidget(const KirayaCentralApp());
     await tester.pumpAndSettle();
@@ -465,7 +355,7 @@ void main() {
 
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
-    expect(find.text('3 listings saved'), findsOneWidget);
+    expect(find.text('2 listings saved'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -486,8 +376,10 @@ void main() {
 
   test('AuthController triggers sendForgotPassword API endpoint', () async {
     final auth = Get.find<AuthController>();
-    final result = await auth.sendForgotPassword('test@example.com');
-    expect(result, isFalse);
-    expect(auth.errorMessage.value, isNotNull);
+    expect(await auth.sendForgotPassword('test@example.com'), isTrue);
+    server.answers['POST /api/mobile/v1/auth/forgot-password'] =
+        (502, {'error': 'We could not send the email.'});
+    expect(await auth.sendForgotPassword('test@example.com'), isFalse);
+    expect(auth.errorMessage.value, 'We could not send the email.');
   });
 }

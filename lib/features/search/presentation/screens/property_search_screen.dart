@@ -16,13 +16,16 @@ import 'package:kiraya_central/shared/widgets/app_bottom_sheet.dart';
 class PropertySearchScreen extends StatelessWidget {
   const PropertySearchScreen({super.key});
 
-  static const _recent = PropertySearchController.defaultRecentSearches;
-
   @override
   Widget build(BuildContext context) {
-    final search = findOrPutController(
-      () => PropertySearchController(initialRecent: _recent),
-    );
+    final search = findOrPutController(() => PropertySearchController());
+    void searchPlace(String place) {
+      if (place.trim().isEmpty) return;
+      FocusScope.of(context).unfocus();
+      search.applySearch(place);
+      context.push(RoutePaths.searchResults);
+    }
+
     final profile = findOrPutController(() => ProfileController());
 
     return Scaffold(
@@ -31,7 +34,7 @@ class PropertySearchScreen extends StatelessWidget {
         child: Obx(() {
           final isAndroid = profile.isAndroidPlatform;
           final recent = search.recentSearches;
-          final localities = search.popularLocalities;
+          final suggestions = search.placeSuggestions;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
@@ -41,11 +44,20 @@ class PropertySearchScreen extends StatelessWidget {
               const SizedBox(height: 16),
               PropertySearchBar(
                 isAndroid: isAndroid,
-                hintText: search.query.value.isNotEmpty
-                    ? search.query.value
-                    : AppStrings.searchHint,
-                onTap: () => context.push(RoutePaths.searchResults),
+                onChanged: search.onQueryChanged,
+                onSubmitted: searchPlace,
               ),
+              for (final place in suggestions)
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: const Icon(Icons.location_on_outlined, size: 18, color: AppColors.muted),
+                  title: Text(place.label, style: AppTextStyles.body14),
+                  subtitle: place.secondary.isEmpty
+                      ? null
+                      : Text(place.secondary, style: AppTextStyles.caption),
+                  onTap: () => searchPlace(place.text),
+                ),
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
@@ -74,10 +86,7 @@ class PropertySearchScreen extends StatelessWidget {
               SearchSuggestionsList(
                 recentSearches: recent,
                 onClear: search.clearRecentSearches,
-                onSelect: (item) {
-                  search.applySearch(item);
-                  context.push(RoutePaths.searchResults);
-                },
+                onSelect: searchPlace,
               ),
               const SizedBox(height: 16),
               Text(
@@ -87,11 +96,8 @@ class PropertySearchScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SearchFilterChips(
-                localities: localities,
-                onSelect: (place) {
-                  search.selectLocality(place);
-                  context.push(RoutePaths.searchResults);
-                },
+                localities: PropertySearchController.popularLocalities,
+                onSelect: searchPlace,
               ),
             ],
           );

@@ -38,11 +38,11 @@ lib/
 
 1. **Onboarding & Authentication**:
    - Immersive onboarding walkthroughs.
-   - Secure Phone number sign-in (strict 10-digit validation, OTP verification).
+   - Email & password sign-in. The session is kept in the phone's secure storage.
    - Google Sign-in & Account Creation wizard with role selection (Tenant/Buyer vs. Owner) and form validation.
 2. **Home Dashboard**:
    - Rent/Buy segmented mode toggle with unclipped finishing borders.
-   - City selector & notification badge.
+   - City selector.
    - Category filters & featured property carousels.
 3. **Property Discovery & Search**:
    - Interactive search bar, recent search suggestions, and popular locality chips.
@@ -54,7 +54,7 @@ lib/
    - Direct owner contact actions (Call, WhatsApp) & interactive visit scheduling modal.
 5. **Property Listing Wizard**:
    - 6-step publishing flow (Property type, Location, Price & size, Details & amenities, Photos, Review & publish).
-   - Draft saving and submission confirmation.
+   - Draft saving and submission confirmation, with Razorpay payment when a listing has a fee.
 6. **Profile & Services**:
    - Guest & User profile management, saved properties (favorites), visit requests, notification settings, and prototyping platform switcher.
    - Home services (Property management, tenant finding & verification, rental agreements, rent collection, NRI services).

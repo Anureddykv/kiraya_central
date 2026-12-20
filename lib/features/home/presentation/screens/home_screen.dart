@@ -9,6 +9,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/home/presentation/controllers/home_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
+import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
 import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
@@ -24,7 +25,7 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: Obx(() {
           final isAndroid = profile.isAndroidPlatform;
-          final listings = controller.filteredListings;
+          final listings = controller.newListings;
           final nearYou = controller.nearYouListings;
           final rent = controller.isRent.value;
           final category = controller.selectedCategory.value;
@@ -54,45 +55,7 @@ class HomeScreen extends StatelessWidget {
                             controller.selectedCity.value,
                             style: AppTextStyles.title.copyWith(fontSize: 16),
                           ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.keyboard_arrow_down,
-                            size: 18,
-                            color: AppColors.ink,
-                          ),
                         ],
-                      ),
-                      GestureDetector(
-                        onTap: controller.markNotificationsRead,
-                        child: SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              const Center(
-                                child: Icon(
-                                  Icons.notifications_none,
-                                  size: 22,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              if (controller.hasUnreadNotifications.value)
-                                Positioned(
-                                  top: 2,
-                                  right: 2,
-                                  child: Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.badge,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                       ),
                     ],
                   ),
@@ -134,32 +97,6 @@ class HomeScreen extends StatelessWidget {
                               'Find your home',
                               style: AppTextStyles.h1.copyWith(height: 28.8 / 24),
                             ),
-                          ],
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: controller.markNotificationsRead,
-                        child: Stack(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: const Icon(Icons.notifications_none, size: 20),
-                            ),
-                            if (controller.hasUnreadNotifications.value)
-                              const Positioned(
-                                top: 6,
-                                right: 8,
-                                child: CircleAvatar(
-                                  radius: 4,
-                                  backgroundColor: AppColors.badge,
-                                ),
-                              ),
                           ],
                         ),
                       ),
@@ -254,7 +191,7 @@ class HomeScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    for (final chip in HomeController.categories)
+                    for (final chip in HomeController.categoryCodes.keys)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
@@ -303,7 +240,9 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
               SizedBox(
                 height: 265,
-                child: controller.isLoading.value && listings.isEmpty
+                child: controller.hasError.value
+                    ? Center(child: OfflineBanner(onRetry: controller.loadHomeData))
+                    : controller.isLoading.value && listings.isEmpty
                     ? ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         scrollDirection: Axis.horizontal,
@@ -314,7 +253,9 @@ class HomeScreen extends StatelessWidget {
                     : listings.isEmpty
                         ? Center(
                             child: Text(
-                              'No matching listings for $category',
+                              category == 'All'
+                                  ? 'No listings yet'
+                                  : 'No ${category.toLowerCase()} listings right now',
                               style: AppTextStyles.muted14,
                             ),
                           )
@@ -359,6 +300,14 @@ class HomeScreen extends StatelessWidget {
                       )
                     : Column(
                         children: [
+                          if (nearYou.isEmpty && !controller.hasError.value)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                'Nothing near ${controller.selectedCity.value} yet',
+                                style: AppTextStyles.muted14,
+                              ),
+                            ),
                           for (final item in nearYou) ...[
                             CompactListingRow(
                               listing: item,

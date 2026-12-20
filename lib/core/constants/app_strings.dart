@@ -15,7 +15,6 @@ class AppStrings {
   static const String saveDraft = 'Save draft';
   static const String continueText = 'Continue';
   static const String skip = 'Skip';
-  static const String verify = 'Verify';
   static const String publish = 'Publish';
   static const String reset = 'Reset';
   static const String clear = 'Clear';
@@ -62,12 +61,6 @@ class AppStrings {
   static const String email = 'Email';
   static const String emailOptional = ' (optional)';
   static const String emailHint = 'you@example.com';
-  static const String verifyYourNumber = 'Verify your number';
-  static const String weSentCodeTo = 'We sent a 6-digit code to ';
-  static const String hintUse = 'Hint: use ';
-  static const String toVerify = ' to verify';
-  static const String didNotReceiveIt = "Didn't receive it? ";
-  static const String resendCode = 'Resend code';
   static const String pleaseEnterFullName = 'Please enter your full name';
   static const String pleaseEnterValidPhone = 'Please enter a valid 10-digit phone number';
 

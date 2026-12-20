@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show PathMetric;
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -8,7 +9,6 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/widgets/listing_wizard_scaffold.dart';
-import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class PropertyPhotosScreen extends StatelessWidget {
   const PropertyPhotosScreen({super.key});
@@ -21,8 +21,7 @@ class PropertyPhotosScreen extends StatelessWidget {
       stepLabel: 'Photos',
       title: 'Photos',
       onContinue: () {
-        controller.setStep(6);
-        context.push(RoutePaths.listingReview);
+        if (controller.finishStep(5)) context.push(RoutePaths.listingReview);
       },
       child: Obx(() {
         final photos = controller.draft.value.photos;
@@ -30,7 +29,7 @@ class PropertyPhotosScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             GestureDetector(
-              onTap: controller.addSamplePhoto,
+              onTap: controller.addPhotos,
               child: CustomPaint(
                 painter: _DashedBorderPainter(
                   color: AppColors.border,
@@ -44,7 +43,7 @@ class PropertyPhotosScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.upload, size: 28, color: AppColors.muted),
                       const SizedBox(height: 12),
-                      Text('Tap to upload photos', style: AppTextStyles.body14),
+                      Text('Tap to add photos', style: AppTextStyles.body14),
                       const SizedBox(height: 8),
                       Text(
                         photos.isEmpty
@@ -68,11 +67,18 @@ class PropertyPhotosScreen extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          child: AppNetworkImage(
-                            imageUrl: photos[i],
+                          child: Image.file(
+                            File(photos[i]),
                             width: 72,
                             height: 72,
+                            // Decoded small: a grid of full-size photos can run a phone out of memory.
+                            cacheWidth: 216,
                             fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox(
+                              width: 72,
+                              height: 72,
+                              child: Icon(Icons.broken_image_outlined, color: AppColors.muted),
+                            ),
                           ),
                         ),
                         Positioned(

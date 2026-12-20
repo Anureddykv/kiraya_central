@@ -1,7 +1,9 @@
-import 'dart:math';
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
+import 'package:kiraya_central/core/errors/error_handler.dart';
+import 'package:kiraya_central/core/utils/session_id.dart';
 import 'package:kiraya_central/features/search/data/repositories/search_repository_impl.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
@@ -11,30 +13,45 @@ class PropertySearchController extends GetxController {
   PropertySearchController({
     SearchRepositoryImpl? searchRepository,
     String? initialListingType,
-    List<String> initialRecent = defaultRecentSearches,
-  })  : _searchRepository = searchRepository ?? SearchRepositoryImpl(),
-        recentSearches = List<String>.from(initialRecent).obs {
+  }) : _searchRepository = searchRepository ?? SearchRepositoryImpl() {
     if (initialListingType != null) {
       listingTypeFilter.value = initialListingType;
-      isRentOnly.value = initialListingType == AppStrings.rent;
+      budgetRange.value = defaultBudget;
     }
   }
 
   final SearchRepositoryImpl _searchRepository;
 
-  static const defaultRecentSearches = [
-    'Kondapur, Hyderabad',
-    '2 BHK near Hitech City',
-    'Gachibowli furnished',
-    'Marredpally 3 BHK',
+  static const rentOrBuy = 'Rent or buy';
+
+  static const popularLocalities = [
+    'Kondapur',
+    'Hitech City',
+    'Gachibowli',
+    'Madhapur',
+    'Marredpally',
+    'Banjara Hills',
+    'Jubilee Hills',
+    'Kukatpally',
   ];
 
-  final popularLocalities = <String>[].obs;
-  final propertyTypes = <String>[].obs;
-  final furnishingOptions = <String>[].obs;
+  /// What the filter sheet shows -> the API's code. Replaced by the server's lists.
+  final propertyTypes = <String, String>{
+    'Apartment': 'residential_apartment',
+    'Independent house': 'single_family_home',
+    'Villa': 'villa',
+    'Penthouse': 'penthouse',
+    'Plot / Land': 'vacant_land',
+  }.obs;
+  final furnishingOptions = <String, String>{
+    'Unfurnished': 'unfurnished',
+    'Semi-furnished': 'semi_furnished',
+    'Furnished': 'furnished',
+  }.obs;
 
-  final query = ''.obs;
-  final isRentOnly = true.obs;
+  /// A count on a chip -> the API's buckets ("4+" is four, and five or more).
+  static const roomBuckets = {'1': '1', '2': '2', '3': '3', '4+': '4,5plus'};
+
   final listingTypeFilter = AppStrings.rent.obs; // 'Rent' | 'Buy' | 'Rent or buy'
   final selectedLocality = RxnString('Hyderabad');
   final selectedPropertyTypes = <String>{}.obs;
@@ -55,57 +72,72 @@ class PropertySearchController extends GetxController {
   final totalPages = 1.obs;
   final totalCount = 0.obs;
 
+  /// Why the results are wider than what was asked for, or null.
+  final notice = RxnString();
+
+  final recentSearches = <String>[].obs;
+  final placeSuggestions = <PlaceSuggestion>[].obs;
+
   bool get hasMore => currentPage.value < totalPages.value;
+  List<DemoListing> get results => resultsList;
 
-  final RxList<String> recentSearches;
+  // ------------------------------------------------------------------ budget
 
-  String _sessionUuid = '';
+  bool get isBuy => listingTypeFilter.value == AppStrings.buy;
 
-  String get _currentSession {
-    if (_sessionUuid.isEmpty) {
-      _sessionUuid = _generateUuid();
-    }
-    return _sessionUuid;
+  /// A budget means nothing when rents and sale prices are mixed.
+  bool get hasBudget => listingTypeFilter.value != rentOrBuy;
+
+  /// The slider counts thousands a month for rent and lakhs for a sale.
+  int get budgetUnit => isBuy ? 100000 : 1000;
+  RangeValues get defaultBudget =>
+      isBuy ? const RangeValues(10, 500) : const RangeValues(5, 100);
+
+  String get budgetLabel {
+    String money(double v) =>
+        DemoListing.formatPrice(v.round() * budgetUnit, isSale: true);
+    final open = budgetRange.value.end >= defaultBudget.end ? '+' : '';
+    return 'Budget: ${money(budgetRange.value.start)} – '
+        '${money(budgetRange.value.end)}$open${isBuy ? '' : ' a month'}';
   }
 
-  void resetSession() {
-    _sessionUuid = _generateUuid();
-  }
+  // ------------------------------------------------------------- suggestions
 
-  static String _generateUuid() {
-    final random = Random();
-    return '${_randHex(random, 8)}-${_randHex(random, 4)}-${_randHex(random, 4)}-${_randHex(random, 4)}-${_randHex(random, 12)}';
-  }
+  String _session = newSessionId();
+  Timer? _typing;
 
-  static String _randHex(Random random, int count) {
-    const chars = '0123456789abcdef';
-    return List.generate(count, (_) => chars[random.nextInt(chars.length)]).join();
-  }
-
-  final placeSuggestions = <String>[].obs;
-
-  Future<void> onQueryChanged(String val) async {
-    query.value = val;
-    if (val.trim().length < 2 || val.trim().length > 120) {
+  void onQueryChanged(String value) {
+    _typing?.cancel();
+    if (value.trim().length < 2) {
       placeSuggestions.clear();
       return;
     }
-    try {
-      final suggestions = await _searchRepository.getPlaceSuggestions(
-        val,
-        _currentSession,
+    final session = _session;
+    _typing = Timer(const Duration(milliseconds: 300), () async {
+      final found = await _searchRepository.getPlaceSuggestions(
+        value,
+        session,
         areas: true,
       );
-      placeSuggestions.assignAll(suggestions);
-    } catch (_) {
-      placeSuggestions.clear();
-    }
+      // Late answers are dropped: more was typed, or the search has been made.
+      if (session == _session && _typing?.isActive != true) {
+        placeSuggestions.assignAll(found);
+      }
+    });
   }
 
-  void pickSuggestion(String suggestion) {
-    applySearch(suggestion);
-    resetSession(); // Per spec A3: make a new session UUID once user picks a result
+  /// Searches around a place, typed or picked.
+  void applySearch(String place) {
+    _typing?.cancel();
     placeSuggestions.clear();
+    _session = newSessionId();
+    final trimmed = place.trim();
+    if (trimmed.isEmpty) return;
+    recentSearches
+      ..remove(trimmed)
+      ..insert(0, trimmed);
+    if (recentSearches.length > 8) recentSearches.removeLast();
+    selectLocality(trimmed);
   }
 
   @override
@@ -115,158 +147,108 @@ class PropertySearchController extends GetxController {
     fetchResults(reset: true);
   }
 
+  @override
+  void onClose() {
+    _typing?.cancel();
+    super.onClose();
+  }
+
   Future<void> loadFilterOptions() async {
+    Map<String, String> choices(Object? list) => {
+          for (final o in list is List ? list : const [])
+            if (o is Map) '${o['label']}': '${o['value']}',
+        };
     try {
-      final areas = await _searchRepository.getMarketAreas('hyderabad');
-      if (areas.isNotEmpty) {
-        popularLocalities.assignAll(areas);
-      } else {
-        popularLocalities.assignAll([
-          'Kondapur',
-          'Hitech City',
-          'Gachibowli',
-          'Madhapur',
-          'Marredpally',
-          'Banjara Hills',
-          'Jubilee Hills',
-          'Kukatpally',
-        ]);
-      }
-
-      final opts = await _searchRepository.getOptions();
-      if (opts['propertyTypes'] is List) {
-        propertyTypes.assignAll(
-          (opts['propertyTypes'] as List).map((e) => e.toString()).toList(),
-        );
-      } else {
-        propertyTypes.assignAll([
-          'Apartment',
-          'Villa',
-          'Penthouse',
-          'Independent house',
-          'Plot',
-        ]);
-      }
-
-      if (opts['furnishingOptions'] is List) {
-        furnishingOptions.assignAll(
-          (opts['furnishingOptions'] as List).map((e) => e.toString()).toList(),
-        );
-      } else {
-        furnishingOptions.assignAll([
-          'Furnished',
-          'Semi-furnished',
-          'Unfurnished',
-        ]);
-      }
+      final options = await _searchRepository.getOptions();
+      final types = choices(options['propertyTypes']);
+      final furnishing = choices(options['furnishing']);
+      if (types.isNotEmpty) propertyTypes.assignAll(types);
+      if (furnishing.isNotEmpty) furnishingOptions.assignAll(furnishing);
     } catch (_) {
-      popularLocalities.assignAll([
-        'Kondapur',
-        'Hitech City',
-        'Gachibowli',
-        'Madhapur',
-        'Marredpally',
-      ]);
-      propertyTypes.assignAll([
-        'Apartment',
-        'Villa',
-        'Penthouse',
-        'Independent house',
-        'Plot',
-      ]);
-      furnishingOptions.assignAll([
-        'Furnished',
-        'Semi-furnished',
-        'Unfurnished',
-      ]);
+      // The built-in lists stay.
     }
   }
 
-  String get sortLabel {
-    switch (sortBy.value) {
-      case SearchSortOption.newest:
-        return 'Newest ↕';
-      case SearchSortOption.priceLowToHigh:
-        return 'Price ↑';
-      case SearchSortOption.priceHighToLow:
-        return 'Price ↓';
-    }
-  }
+  String get sortLabel => switch (sortBy.value) {
+        SearchSortOption.newest => 'Newest ↕',
+        SearchSortOption.priceLowToHigh => 'Price ↑',
+        SearchSortOption.priceHighToLow => 'Price ↓',
+      };
 
-  String get sortApiValue {
-    switch (sortBy.value) {
-      case SearchSortOption.newest:
-        return 'newest';
-      case SearchSortOption.priceLowToHigh:
-        return 'price_asc';
-      case SearchSortOption.priceHighToLow:
-        return 'price_desc';
-    }
-  }
+  String get sortApiValue => switch (sortBy.value) {
+        SearchSortOption.newest => 'newest',
+        SearchSortOption.priceLowToHigh => 'price_asc',
+        SearchSortOption.priceHighToLow => 'price_desc',
+      };
 
-  List<DemoListing> get results => resultsList;
+  // ----------------------------------------------------------------- results
+
+  /// Filters change faster than the network answers: only the latest counts.
+  int _request = 0;
 
   Future<void> fetchResults({bool reset = false}) async {
-    if (reset) {
-      currentPage.value = 1;
-      isLoading.value = true;
-      hasError.value = false;
-    }
-
-    final type = listingTypeFilter.value == AppStrings.buy ? 'sell' : 'rent';
-    final near = selectedLocality.value ?? 'Hyderabad';
-
+    final request = ++_request;
+    final page = reset ? 1 : currentPage.value + 1;
+    reset ? isLoading.value = true : isLoadingMore.value = true;
+    hasError.value = false;
+    isOffline.value = false;
+    final budget = budgetRange.value;
+    final furnishing = selectedFurnishing.value; // GetX maps throw on a null key
+    int rupees(double v) => v.round() * budgetUnit;
     try {
       final res = await _searchRepository.searchProperties(
-        page: currentPage.value,
-        perPage: 10,
-        type: type,
-        near: near,
+        page: page,
+        type: hasBudget ? (isBuy ? 'sell' : 'rent') : null,
+        near: selectedLocality.value,
         sort: sortApiValue,
-        query: query.value.trim(),
-        bhk: selectedBhk.value,
-        furnishing: selectedFurnishing.value,
+        propertyType: [
+          for (final t in selectedPropertyTypes) ?propertyTypes[t],
+        ].join(','),
+        beds: roomBuckets[selectedBhk.value],
+        baths: roomBuckets[selectedBathrooms.value],
+        furnishing: furnishing == null ? null : furnishingOptions[furnishing],
+        // An end left where it starts is no limit at all.
+        minPrice: hasBudget && budget.start > defaultBudget.start
+            ? rupees(budget.start)
+            : null,
+        maxPrice: hasBudget && budget.end < defaultBudget.end
+            ? rupees(budget.end)
+            : null,
       );
-
-      if (reset) {
-        resultsList.assignAll(res.items);
-      } else {
-        resultsList.addAll(res.items);
-      }
+      if (request != _request) return;
+      reset ? resultsList.assignAll(res.items) : resultsList.addAll(res.items);
+      currentPage.value = page;
       totalCount.value = res.total;
       totalPages.value = res.totalPages;
+      notice.value = !res.placeFound
+          ? "We couldn't find \"${selectedLocality.value}\" on the map. Showing all homes."
+          : res.relaxed.isNotEmpty
+              ? 'No exact matches. Showing the closest homes, without your ${res.relaxed.join(' and ')} filter.'
+              : null;
     } catch (e) {
-      hasError.value = true;
+      if (request != _request) return;
+      isOffline.value = isOfflineError(e);
+      // A failed next page keeps what is already on screen.
+      if (reset) hasError.value = true;
     } finally {
-      isLoading.value = false;
-      isLoadingMore.value = false;
+      if (request == _request) {
+        isLoading.value = false;
+        isLoadingMore.value = false;
+      }
     }
   }
 
   Future<void> loadNextPage() async {
     if (isLoading.value || isLoadingMore.value || !hasMore) return;
-    isLoadingMore.value = true;
-    currentPage.value++;
-    await fetchResults(reset: false);
+    await fetchResults();
   }
 
-  void updateQuery(String value) {
-    query.value = value;
-    fetchResults(reset: true);
-  }
+  void retry() => fetchResults(reset: true);
 
-  void applySearch(String value) {
-    final trimmed = value.trim();
-    query.value = trimmed;
-    if (trimmed.isNotEmpty && !recentSearches.contains(trimmed)) {
-      recentSearches.insert(0, trimmed);
-    }
-    fetchResults(reset: true);
-  }
+  // ----------------------------------------------------------------- filters
 
   void selectLocality(String locality) {
     selectedLocality.value = locality;
-    query.value = '';
     fetchResults(reset: true);
   }
 
@@ -277,82 +259,62 @@ class PropertySearchController extends GetxController {
 
   void setListingTypeFilter(String type) {
     listingTypeFilter.value = type;
-    isRentOnly.value = type == AppStrings.rent;
+    budgetRange.value = defaultBudget;
     fetchResults(reset: true);
   }
 
-  void toggleRentFilter() {
-    if (listingTypeFilter.value == AppStrings.rent) {
-      setListingTypeFilter(AppStrings.buy);
-    } else {
-      setListingTypeFilter(AppStrings.rent);
-    }
-  }
+  void toggleRentFilter() =>
+      setListingTypeFilter(isBuy ? AppStrings.rent : AppStrings.buy);
 
   void togglePropertyType(String type) {
-    if (!selectedPropertyTypes.add(type)) {
-      selectedPropertyTypes.remove(type);
-    }
+    if (!selectedPropertyTypes.add(type)) selectedPropertyTypes.remove(type);
     fetchResults(reset: true);
   }
 
-  void setBhkFilter(String? bhk) {
-    selectedBhk.value = selectedBhk.value == bhk ? null : bhk;
+  void _toggle(RxnString filter, String? value) {
+    filter.value = filter.value == value ? null : value;
     fetchResults(reset: true);
   }
+
+  void setBhkFilter(String? value) => _toggle(selectedBhk, value);
+  void setFurnishingFilter(String? value) => _toggle(selectedFurnishing, value);
+  void setBathroomsFilter(String? value) => _toggle(selectedBathrooms, value);
+
+  /// While the slider moves; [setBudgetRange] searches once it is let go.
+  void previewBudgetRange(RangeValues range) => budgetRange.value = range;
 
   void setBudgetRange(RangeValues range) {
     budgetRange.value = range;
     fetchResults(reset: true);
   }
 
-  void setFurnishingFilter(String? value) {
-    selectedFurnishing.value =
-        selectedFurnishing.value == value ? null : value;
-    fetchResults(reset: true);
-  }
-
-  void setBathroomsFilter(String? value) {
-    selectedBathrooms.value =
-        selectedBathrooms.value == value ? null : value;
-    fetchResults(reset: true);
+  void _clearFilters() {
+    listingTypeFilter.value = AppStrings.rent;
+    selectedPropertyTypes.clear();
+    selectedBhk.value = null;
+    budgetRange.value = defaultBudget;
+    selectedFurnishing.value = null;
+    selectedBathrooms.value = null;
   }
 
   void resetFilters() {
-    listingTypeFilter.value = AppStrings.rent;
-    isRentOnly.value = true;
-    selectedPropertyTypes.clear();
-    selectedBhk.value = null;
-    budgetRange.value = const RangeValues(5, 100);
-    selectedFurnishing.value = null;
-    selectedBathrooms.value = null;
+    _clearFilters();
     fetchResults(reset: true);
   }
 
   void clearAllFilters() {
-    resetFilters();
-    query.value = '';
-    selectedLocality.value = 'Hyderabad';
+    _clearFilters();
+    selectedLocality.value = null;
+    fetchResults(reset: true);
   }
 
   void cycleSortOption() {
     const values = SearchSortOption.values;
-    final nextIndex = (values.indexOf(sortBy.value) + 1) % values.length;
-    sortBy.value = values[nextIndex];
+    sortBy.value = values[(sortBy.value.index + 1) % values.length];
     fetchResults(reset: true);
   }
 
-  void setMapView(bool value) {
-    isMapView.value = value;
-  }
+  void setMapView(bool value) => isMapView.value = value;
 
-  void clearRecentSearches() {
-    recentSearches.clear();
-  }
-
-  void retry() {
-    isOffline.value = false;
-    hasError.value = false;
-    fetchResults(reset: true);
-  }
+  void clearRecentSearches() => recentSearches.clear();
 }

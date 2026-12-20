@@ -59,5 +59,6 @@ class AppConfig {
   String get authForgotPasswordUrl => '$baseUrl/api/mobile/v1/auth/forgot-password';
   String get listingsUrl => '$baseUrl/api/listings';
   String get propertiesUrl => '$baseUrl/api/mobile/v1/properties';
+  String get placesUrl => '$baseUrl/api/places';
   String get optionsUrl => '$baseUrl/api/mobile/v1/options';
 }

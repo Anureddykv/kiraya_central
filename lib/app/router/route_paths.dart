@@ -7,7 +7,6 @@ class RoutePaths {
   static const String directCommunication = '/onboarding/direct-communication';
   static const String quickListing = '/onboarding/quick-listing';
   static const String login = '/login';
-  static const String verifyPhone = '/verify-phone';
   static const String createAccount = '/create-account';
   static const String home = '/home';
   static const String search = '/search';
@@ -36,7 +35,6 @@ const Map<String, String> kDevScreenRoutes = {
   'Direct Owner Communication Onboarding': '/onboarding/direct-communication',
   'Quick Listing Onboarding': '/onboarding/quick-listing',
   'Login Screen': '/login',
-  'Verify Phone Number': '/verify-phone',
   'Create Account': '/create-account',
   'Home Screen': '/home',
   'Property Search': '/search',

@@ -1,10 +1,6 @@
 import 'package:kiraya_central/features/authentication/data/models/user_model.dart';
-import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 
 abstract class AuthRepository {
-  Future<AppUser> login(String phone);
-  Future<AppUser> verifyOtp(String phone, String otp);
-
   Future<AuthResponseModel> loginWithEmail({
     required String email,
     required String password,
@@ -19,7 +15,7 @@ abstract class AuthRepository {
 
   Future<AuthResponseModel> loginWithGoogle(String idToken);
 
-  Future<AuthResponseModel?> refreshToken(String token);
+  Future<AuthResponseModel> refreshToken();
 
-  Future<bool> forgotPassword({required String email});
+  Future<void> forgotPassword({required String email});
 }

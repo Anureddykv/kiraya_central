@@ -3,16 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:kiraya_central/core/errors/error_handler.dart';
+import 'package:kiraya_central/features/property_details/data/repositories/visit_repository_impl.dart';
 import 'package:kiraya_central/features/search/data/repositories/search_repository_impl.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class PropertyDetailsController extends GetxController {
   PropertyDetailsController({
     SearchRepositoryImpl? searchRepository,
+    VisitRepositoryImpl? visitRepository,
     String? type,
     String? id,
-  })  : _searchRepository = searchRepository ?? SearchRepositoryImpl() {
+  })  : _searchRepository = searchRepository ?? SearchRepositoryImpl(),
+        _visitRepository = visitRepository ?? VisitRepositoryImpl() {
     if (type != null && id != null) {
       loadListingDetails(type, id);
     } else {
@@ -21,6 +25,7 @@ class PropertyDetailsController extends GetxController {
   }
 
   final SearchRepositoryImpl _searchRepository;
+  final VisitRepositoryImpl _visitRepository;
   final listing = Rxn<DemoListing>();
   final isLoading = false.obs;
   final hasError = false.obs;
@@ -40,40 +45,47 @@ class PropertyDetailsController extends GetxController {
 
   final currentPhotoIndex = 0.obs;
   final showAllAmenities = false.obs;
-  final scheduledListingIds = <String>{}.obs;
-  final lastActionMessage = RxnString();
-
-  final selectedVisitDate = RxnString();
-  final selectedVisitTime = RxnString();
-
-  static const visitDates = ['Mon 9', 'Tue 10', 'Wed 11', 'Thu 12', 'Fri 13', 'Sat 14'];
-  static const visitTimes = ['10:00 AM', '11:00 AM', '12:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'];
-
-  bool get canConfirmVisit => selectedVisitDate.value != null && selectedVisitTime.value != null;
+  final scheduledListingKeys = <String>{}.obs;
 
   void setPhotoIndex(int index) => currentPhotoIndex.value = index;
   void toggleShowAllAmenities() => showAllAmenities.value = !showAllAmenities.value;
-  void selectVisitDate(String date) => selectedVisitDate.value = date;
-  void selectVisitTime(String time) => selectedVisitTime.value = time;
-  void resetVisitSelection() {
-    selectedVisitDate.value = null;
-    selectedVisitTime.value = null;
+
+  bool isVisitScheduled(DemoListing listing) =>
+      scheduledListingKeys.contains(listing.key);
+
+  /// The next two weeks, starting today in India, where the homes are.
+  static List<DateTime> visitDates([DateTime? now]) {
+    final india = (now ?? DateTime.now())
+        .toUtc()
+        .add(const Duration(hours: 5, minutes: 30));
+    return [
+      for (var i = 0; i < 14; i++)
+        DateTime.utc(india.year, india.month, india.day + i),
+    ];
   }
 
-  bool isVisitScheduled(String listingId) => scheduledListingIds.contains(listingId);
-
-  void scheduleVisit(DemoListing listing, {String? when}) {
-    final resolvedWhen = when ??
-        ((selectedVisitDate.value != null && selectedVisitTime.value != null)
-            ? '${selectedVisitDate.value}, ${selectedVisitTime.value}'
-            : 'Tomorrow, 11:00 AM');
-    scheduledListingIds.add(listing.id);
-    lastActionMessage.value = 'Visit requested for ${listing.title}';
-    if (Get.isRegistered<ProfileController>()) {
-      Get.find<ProfileController>().addVisitRequest(
-        title: listing.title,
-        when: resolvedWhen,
+  /// Returns what went wrong, or null once the owner has been asked.
+  Future<String?> requestVisit(
+    DemoListing listing, {
+    required String name,
+    required String phone,
+    required DateTime date,
+    required String slot,
+    String? email,
+  }) async {
+    try {
+      await _visitRepository.requestVisit(
+        listing,
+        name: name,
+        phone: phone,
+        date: date.toIso8601String().substring(0, 10),
+        slot: slot,
+        email: email,
       );
+      scheduledListingKeys.add(listing.key);
+      return null;
+    } catch (e) {
+      return messageFor(e, fallback: 'Could not send the request. Please try again.');
     }
   }
 
@@ -90,7 +102,8 @@ class PropertyDetailsController extends GetxController {
   }
 
   Future<void> openWhatsApp(String phone, String propertyTitle, BuildContext context) async {
-    final digitsOnly = phone.replaceAll(RegExp(r'\D'), '');
+    // Many numbers are stored as dialled inside India, with a leading 0.
+    final digitsOnly = phone.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0+'), '');
     final formattedPhone = digitsOnly.length == 10 ? '91$digitsOnly' : digitsOnly;
     final message = Uri.encodeComponent('Hi, I am interested in "$propertyTitle" on Kiraya Central.');
     final nativeUri = Uri.parse('whatsapp://send?phone=$formattedPhone&text=$message');
@@ -109,9 +122,9 @@ class PropertyDetailsController extends GetxController {
   }
 
   Future<void> shareProperty(DemoListing listing, BuildContext context) async {
-    final text = 'Check out this property on Kiraya Central:\n${listing.title}\nPrice: ${listing.priceLabel}\nLocation: ${listing.locationLine}';
+    final text = 'Check out this property on Kiraya Central:\n${listing.title}\nPrice: ${listing.priceLabel}\nLocation: ${listing.locationLine}\n${AppConfig.productionUrl}/properties/${listing.type}/${listing.id}';
     try {
-      await Share.share(text, subject: listing.title);
+      await SharePlus.instance.share(ShareParams(text: text, subject: listing.title));
     } catch (_) {
       Clipboard.setData(ClipboardData(text: text));
     }

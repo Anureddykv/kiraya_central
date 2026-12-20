@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_guards.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
@@ -46,7 +47,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                         alignment: Alignment.centerLeft,
                         constraints:
                             const BoxConstraints(minWidth: 44, minHeight: 44),
-                        onPressed: () => context.go(RoutePaths.login),
+                        onPressed: () => context.go(withNext(context, RoutePaths.login)),
                         icon: Icon(
                           profile.isAndroidPlatform
                               ? Icons.arrow_back
@@ -151,13 +152,15 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              child: AppButton(
-                label: AppStrings.createAccount,
+              child: Obx(
+                () => AppButton(
+                label: auth.isLoading.value ? 'Creating account…' : AppStrings.createAccount,
+                enabled: !auth.isLoading.value,
                 onPressed: () async {
                   final fName = auth.firstName.value.trim();
                   final lName = auth.lastName.value.trim();
                   final emailVal = auth.email.value.trim();
-                  final passVal = auth.password.value.trim();
+                  final passVal = auth.password.value;
 
                   if (fName.isEmpty) {
                     showTopError(context, 'Please enter your first name');
@@ -167,7 +170,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     showTopError(context, 'Please enter your last name');
                     return;
                   }
-                  if (emailVal.isEmpty || !emailVal.contains('@')) {
+                  if (!Validators.isValidEmail(emailVal)) {
                     showTopError(context, 'Please enter a valid email address');
                     return;
                   }
@@ -178,10 +181,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   }
 
                   final success = await auth.registerAccount();
-                  if (context.mounted && success) {
-                    context.go(RoutePaths.home);
+                  if (!context.mounted) return;
+                  if (success) {
+                    continueAfterSignIn(context);
+                  } else if (auth.errorMessage.value != null) {
+                    showTopError(context, auth.errorMessage.value!);
                   }
                 },
+              ),
               ),
             ),
           ],

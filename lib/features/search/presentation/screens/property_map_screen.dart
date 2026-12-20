@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
-import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
@@ -77,18 +76,19 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
           final locality = search.selectedLocality.value;
           final listings = search.results;
           final total = search.totalCount.value;
-          final countLabel = total > 0 ? '$total homes' : '${listings.length} homes';
-          final pinnedCount = listings.length;
+          final countLabel = total == 1 ? '1 home' : '$total homes';
 
           final Set<Marker> markers = {};
           for (final listing in listings) {
-            final lat = listing.latitude ?? (17.3850 + ((listing.id.hashCode % 100) - 50) * 0.003);
-            final lng = listing.longitude ?? (78.4867 + (((listing.id.hashCode ~/ 100) % 100) - 50) * 0.003);
+            // A home nobody has placed on the map is left off it, not guessed.
+            final lat = listing.latitude;
+            final lng = listing.longitude;
+            if (lat == null || lng == null) continue;
             final latLng = LatLng(lat, lng);
 
             markers.add(
               Marker(
-                markerId: MarkerId(listing.id),
+                markerId: MarkerId(listing.key),
                 position: latLng,
                 infoWindow: InfoWindow(
                   title: listing.priceLabel,
@@ -101,6 +101,7 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
             );
           }
 
+          final pinnedCount = markers.length;
           final dynamicCenter = _calculateMapCenter(listings);
 
           if (markers.isNotEmpty && _mapController != null) {
@@ -137,7 +138,7 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
                           border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Text(
-                          locality ?? AppStrings.hyderabad,
+                          locality ?? 'All areas',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body14,
@@ -176,12 +177,14 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
                     ),
                     if (locality != null) ...[
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: search.clearLocalityFilter,
-                        child: _chip(
-                          '$locality ×',
-                          true,
-                          isAndroid: isAndroid,
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: search.clearLocalityFilter,
+                          child: _chip(
+                            '$locality ×',
+                            true,
+                            isAndroid: isAndroid,
+                          ),
                         ),
                       ),
                     ],
@@ -332,6 +335,8 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: AppTextStyles.medium14.copyWith(color: textColor),
       ),
     );

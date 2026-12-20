@@ -5,6 +5,8 @@ import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
+import 'package:kiraya_central/shared/widgets/contact_details_sheet.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
@@ -103,7 +105,31 @@ class PropertyManagementScreen extends StatelessWidget {
                         requested ? 'Callback requested' : 'Request a callback',
                     enabled: !requested,
                     onPressed:
-                        requested ? null : () => services.requestCallback(title),
+                        requested
+                            ? null
+                            : () {
+                                final user = findOrPutController(
+                                  () => AuthController(),
+                                ).currentUser.value;
+                                showDetailsSheet(
+                                  context,
+                                  title: 'Request a callback',
+                                  submitLabel: 'Request callback',
+                                  fields: [
+                                    DetailsField('Name', value: user?.name ?? ''),
+                                    DetailsField(
+                                      'Phone',
+                                      value: user?.phone ?? '',
+                                      isPhone: true,
+                                    ),
+                                  ],
+                                  onSubmit: (v) => services.requestCallback(
+                                    title,
+                                    name: v[0],
+                                    phone: v[1],
+                                  ),
+                                );
+                              },
                   );
                 }),
               ),

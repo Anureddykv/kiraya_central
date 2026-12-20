@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_guards.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/shell/main_navigation_shell.dart';
 import 'package:kiraya_central/features/splash/presentation/screens/splash_screen.dart';
@@ -7,7 +8,6 @@ import 'package:kiraya_central/features/onboarding/presentation/screens/verified
 import 'package:kiraya_central/features/onboarding/presentation/screens/direct_communication_screen.dart';
 import 'package:kiraya_central/features/onboarding/presentation/screens/quick_listing_screen.dart';
 import 'package:kiraya_central/features/authentication/presentation/screens/login_screen.dart';
-import 'package:kiraya_central/features/authentication/presentation/screens/phone_verification_screen.dart';
 import 'package:kiraya_central/features/authentication/presentation/screens/create_account_screen.dart';
 import 'package:kiraya_central/features/home/presentation/screens/home_screen.dart';
 import 'package:kiraya_central/features/search/presentation/screens/property_search_screen.dart';
@@ -37,19 +37,18 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: RoutePaths.directCommunication, builder: (context, state) => const DirectCommunicationScreen()),
     GoRoute(path: RoutePaths.quickListing, builder: (context, state) => const QuickListingScreen()),
     GoRoute(path: RoutePaths.login, builder: (context, state) => const LoginScreen()),
-    GoRoute(path: RoutePaths.verifyPhone, builder: (context, state) => const PhoneVerificationScreen()),
     GoRoute(path: RoutePaths.createAccount, builder: (context, state) => const CreateAccountScreen()),
     GoRoute(path: RoutePaths.searchResults, builder: (context, state) => const SearchResultsScreen()),
     GoRoute(path: RoutePaths.searchMap, builder: (context, state) => const PropertyMapScreen()),
     GoRoute(path: RoutePaths.rentDetails, builder: (context, state) => const RentalPropertyDetailsScreen()),
     GoRoute(path: RoutePaths.saleDetails, builder: (context, state) => const SalePropertyDetailsScreen()),
-    GoRoute(path: RoutePaths.listingType, builder: (context, state) => const PropertyTypeAndBasicsScreen()),
-    GoRoute(path: RoutePaths.listingLocation, builder: (context, state) => const PropertyLocationScreen()),
-    GoRoute(path: RoutePaths.listingPrice, builder: (context, state) => const PropertyPriceAndSizeScreen()),
-    GoRoute(path: RoutePaths.listingDetails, builder: (context, state) => const PropertyDetailsAndAmenitiesScreen()),
-    GoRoute(path: RoutePaths.listingPhotos, builder: (context, state) => const PropertyPhotosScreen()),
-    GoRoute(path: RoutePaths.listingReview, builder: (context, state) => const ReviewAndPublishScreen()),
-    GoRoute(path: RoutePaths.listingSubmitted, builder: (context, state) => const ListingSubmittedScreen()),
+    GoRoute(path: RoutePaths.listingType, redirect: requireSignIn, builder: (context, state) => const PropertyTypeAndBasicsScreen()),
+    GoRoute(path: RoutePaths.listingLocation, redirect: requireSignIn, builder: (context, state) => const PropertyLocationScreen()),
+    GoRoute(path: RoutePaths.listingPrice, redirect: requireSignIn, builder: (context, state) => const PropertyPriceAndSizeScreen()),
+    GoRoute(path: RoutePaths.listingDetails, redirect: requireSignIn, builder: (context, state) => const PropertyDetailsAndAmenitiesScreen()),
+    GoRoute(path: RoutePaths.listingPhotos, redirect: requireSignIn, builder: (context, state) => const PropertyPhotosScreen()),
+    GoRoute(path: RoutePaths.listingReview, redirect: requireSignIn, builder: (context, state) => const ReviewAndPublishScreen()),
+    GoRoute(path: RoutePaths.listingSubmitted, redirect: requireSignIn, builder: (context, state) => const ListingSubmittedScreen()),
     GoRoute(path: RoutePaths.services, builder: (context, state) => const ServicesScreen()),
     GoRoute(path: RoutePaths.propertyManagement, builder: (context, state) => const PropertyManagementScreen()),
     GoRoute(path: RoutePaths.guestProfile, builder: (context, state) => const GuestProfileScreen()),

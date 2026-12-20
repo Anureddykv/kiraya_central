@@ -5,6 +5,7 @@ import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
+import 'package:kiraya_central/core/services/website_links.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/account_settings_section.dart';
@@ -13,15 +14,20 @@ import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 
 class GuestProfileScreen extends StatelessWidget {
-  const GuestProfileScreen({super.key});
+  const GuestProfileScreen({super.key, this.standalone = true});
+
+  /// False inside the tab bar, which already draws the navigation.
+  final bool standalone;
 
   @override
   Widget build(BuildContext context) {
     final profile = findOrPutController(() => ProfileController());
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: const PlatformPostFab(),
-      bottomNavigationBar: const AppBottomNavigation(current: AppTab.profile),
+      floatingActionButton: standalone ? const PlatformPostFab() : null,
+      bottomNavigationBar: standalone
+          ? const AppBottomNavigation(current: AppTab.profile)
+          : null,
       body: SafeArea(
         child: Obx(
           () => ListView(
@@ -49,7 +55,7 @@ class GuestProfileScreen extends StatelessWidget {
                     AppButton(
                       label: AppStrings.signIn,
                       height: 48,
-                      onPressed: () => context.go(RoutePaths.login),
+                      onPressed: () => context.push(RoutePaths.login),
                     ),
                   ],
                 ),
@@ -112,9 +118,18 @@ class GuestProfileScreen extends StatelessWidget {
               AccountSettingsSection(
                 title: '',
                 children: [
-                  ProfileMenuItem(label: AppStrings.helpAndContact),
-                  ProfileMenuItem(label: AppStrings.termsOfUse),
-                  ProfileMenuItem(label: AppStrings.privacyPolicy),
+                  ProfileMenuItem(
+                    label: AppStrings.helpAndContact,
+                    onTap: () => openWebsite('/contact'),
+                  ),
+                  ProfileMenuItem(
+                    label: AppStrings.termsOfUse,
+                    onTap: () => openWebsite('/terms'),
+                  ),
+                  ProfileMenuItem(
+                    label: AppStrings.privacyPolicy,
+                    onTap: () => openWebsite('/privacy'),
+                  ),
                 ],
               ),
             ],

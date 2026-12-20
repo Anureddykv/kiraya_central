@@ -30,6 +30,7 @@ class ListingWizardScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = findOrPutController(() => ProfileController());
+    final listing = findOrPutController(() => PropertyListingController());
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
@@ -53,7 +54,10 @@ class ListingWizardScaffold extends StatelessWidget {
                               ? Icons.arrow_back
                               : Icons.chevron_left);
                       return IconButton(
-                        onPressed: () => context.pop(),
+                        onPressed: () {
+                          listing.validationError.value = null;
+                          context.pop();
+                        },
                         icon: Icon(icon, color: AppColors.ink),
                       );
                     }),
@@ -91,12 +95,11 @@ class ListingWizardScaffold extends StatelessWidget {
                       ),
                     ),
                     TextButton(
-                      onPressed: () {
-                        final listingController = findOrPutController(
-                          () => PropertyListingController(),
-                        );
-                        listingController.saveDraft();
-                        showTopNotification(context, 'Draft saved');
+                      onPressed: () async {
+                        await listing.saveDraft();
+                        if (context.mounted) {
+                          showTopNotification(context, 'Draft saved on this phone');
+                        }
                       },
                       child: Text('Save draft', style: AppTextStyles.muted14),
                     ),
@@ -124,7 +127,33 @@ class ListingWizardScaffold extends StatelessWidget {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: AppButton(label: continueLabel, onPressed: onContinue),
+                child: Obx(() {
+                  final problem = listing.validationError.value;
+                  final busy = listing.isSubmitting.value;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (problem != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            problem,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.caption
+                                .copyWith(color: AppColors.error),
+                          ),
+                        ),
+                      AppButton(
+                        label: busy ? 'Publishing…' : continueLabel,
+                        enabled: !busy,
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          onContinue();
+                        },
+                      ),
+                    ],
+                  );
+                }),
               ),
             ),
           ),
