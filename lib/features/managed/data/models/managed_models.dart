@@ -3,9 +3,10 @@ const _months = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
-/// "14 Mar 2026", or empty when there is no date.
+/// "14 Mar 2026", or empty when there is no date. The API sends a plain date or
+/// a UTC time; either is read as it stands, so no time zone moves the day.
 String dayLabel(Object? iso) {
-  final d = DateTime.tryParse('${iso ?? ''}')?.toUtc();
+  final d = DateTime.tryParse('${iso ?? ''}');
   return d == null ? '' : '${d.day} ${_months[d.month - 1]} ${d.year}';
 }
 

@@ -194,12 +194,17 @@ class UserProfileScreen extends StatelessWidget {
   }
 
   static Future<void> _edit(BuildContext context, MyListing listing) async {
-    final problem = await findOrPutController(() => PropertyListingController())
-        .startEditing(listing.type, listing.id);
+    final form = findOrPutController(() => PropertyListingController());
+    final problem = await form.startEditing(listing.type, listing.id);
     if (!context.mounted) return;
-    problem == null
-        ? context.push(RoutePaths.listingType)
-        : showTopError(context, problem);
+    if (problem != null) {
+      showTopError(context, problem);
+    } else if (GoRouter.of(context).state.uri.path == RoutePaths.userProfile) {
+      context.push(RoutePaths.listingType);
+    } else {
+      // They went somewhere else while it loaded.
+      form.stopEditing();
+    }
   }
 
   static Future<void> _delete(
@@ -240,6 +245,8 @@ class UserProfileScreen extends StatelessWidget {
     ProfileController profile,
     MyListing listing,
   ) {
+    final opening =
+        findOrPutController(() => PropertyListingController()).opening.value;
     final open = listing.isLive
         ? () => context.push(
               '/property/${listing.type == 'sell' ? 'sale' : 'rent'}/${listing.id}',
@@ -275,30 +282,44 @@ class UserProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
-            PopupMenuButton<VoidCallback>(
-              tooltip: 'Options',
-              icon: const Icon(Icons.more_vert, size: 18, color: AppColors.muted),
-              onSelected: (run) => run(),
-              itemBuilder: (_) => [
-                if (open != null)
-                  PopupMenuItem(
-                    value: open,
-                    child: Text(listing.isLive ? 'View' : 'Pay to publish'),
+            if (opening == '${listing.type}-${listing.id}')
+              const SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                PopupMenuItem(
-                  value: () => _edit(context, listing),
-                  child: const Text('Edit'),
                 ),
-                PopupMenuItem(
-                  value: () => context.push(RoutePaths.papersOf(listing.type, listing.id)),
-                  child: const Text('Reports & documents'),
-                ),
-                PopupMenuItem(
-                  value: () => _delete(context, profile, listing),
-                  child: const Text('Delete'),
-                ),
-              ],
-            ),
+              )
+            else
+              PopupMenuButton<VoidCallback>(
+                tooltip: 'Options',
+                enabled: opening == null,
+                icon: const Icon(Icons.more_vert, size: 18, color: AppColors.muted),
+                onSelected: (run) => run(),
+                itemBuilder: (_) => [
+                  if (open != null)
+                    PopupMenuItem(
+                      value: open,
+                      child: Text(listing.isLive ? 'View' : 'Pay to publish'),
+                    ),
+                  PopupMenuItem(
+                    value: () => _edit(context, listing),
+                    child: const Text('Edit'),
+                  ),
+                  PopupMenuItem(
+                    value: () => context.push(RoutePaths.papersOf(listing.type, listing.id)),
+                    child: const Text('Reports & documents'),
+                  ),
+                  PopupMenuItem(
+                    value: () => _delete(context, profile, listing),
+                    child: const Text('Delete'),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

@@ -26,6 +26,7 @@ import 'package:kiraya_central/features/property_details/presentation/widgets/ne
 import 'package:kiraya_central/features/property_details/presentation/widgets/property_details_body.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/screens/property_location_screen.dart';
+import 'package:kiraya_central/features/property_listing/presentation/screens/property_photos_screen.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
 import 'package:kiraya_central/features/search/presentation/screens/search_results_screen.dart';
 import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
@@ -266,6 +267,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('450 m'), findsOneWidget);
     expect(find.text('1.3 km'), findsOneWidget);
+  });
+
+  testWidgets('Back does nothing while a listing is being sent', (tester) async {
+    final listing = Get.find<PropertyListingController>();
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: const Text('before')));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const PropertyPhotosScreen()));
+    await tester.pumpAndSettle();
+
+    listing.isSubmitting.value = true;
+    await tester.pump();
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.byType(PropertyPhotosScreen), findsOneWidget);
+
+    listing.isSubmitting.value = false;
+    await tester.pump();
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('before'), findsOneWidget);
   });
 
   testWidgets('PropertyLocationScreen says what is missing',

@@ -101,7 +101,11 @@ class PropertyDraft {
   bool get isRent => listingType == forRent;
 
   /// Land has no rooms, baths or furnishing.
-  bool get isPlot => propertyType == 'Plot';
+  bool get isPlot => propertyType == 'Plot' && !_isOwnType;
+
+  /// Typed in on the website rather than picked: sent back exactly as it was,
+  /// even when it reads like one of [propertyTypes].
+  bool get _isOwnType => kept.containsKey('propertyTypeOther');
 
   static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
 
@@ -145,9 +149,7 @@ class PropertyDraft {
         'contactPhone': contactPhone.trim(),
         ...kept,
         'type': isRent ? 'rent' : 'sell',
-        // A type typed in on the website goes back the way it was entered there.
-        'typeOfProperty': propertyTypes[propertyType] ?? 'other',
-        if (!propertyTypes.containsKey(propertyType)) 'propertyTypeOther': propertyType,
+        'typeOfProperty': _isOwnType ? 'other' : propertyTypes[propertyType],
         'headline': title.trim(),
         'description': description.trim(),
         'streetAddress': address.trim(),
@@ -165,7 +167,7 @@ class PropertyDraft {
         'price': '${_whole(price) ?? ''}',
         'area': '${_whole(area) ?? ''}',
         'sqFootage': areaUnits[areaUnit],
-        'beds': isPlot ? '' : bhkOptions[bhk] ?? '',
+        'beds': isPlot ? '' : bhkOptions[bhk] ?? bhk,
         'bathroom': isPlot ? '' : bathrooms,
         'furnishing': isPlot ? '' : furnishingOptions[furnishing] ?? '',
         'constructionYear': yearBuilt.trim(),
@@ -223,7 +225,7 @@ class PropertyDraft {
         videos: videos ?? this.videos,
         savedPhotos: savedPhotos ?? this.savedPhotos,
         savedVideos: savedVideos ?? this.savedVideos,
-        kept: kept,
+        kept: propertyType == null ? kept : ({...kept}..remove('propertyTypeOther')),
         contactName: contactName ?? this.contactName,
         contactPhone: contactPhone ?? this.contactPhone,
       );
@@ -332,6 +334,8 @@ class PropertyDraft {
           'possession', 'availableFrom', 'contactKind', 'contactEmail',
         ])
           if (text(key).isNotEmpty) key: text(key),
+        if (!propertyTypes.containsValue(text('typeOfProperty')))
+          'propertyTypeOther': text('typeOfProperty'),
         if (form['priceNegotiable'] == true) 'priceNegotiable': 'on',
         if (contactPhone.isNotEmpty && contactPhone != phone) 'contactPhone': contactPhone,
       },

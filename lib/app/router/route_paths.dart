@@ -61,6 +61,4 @@ const Map<String, String> kDevScreenRoutes = {
   'Property Management': '/property-management',
   'Profile - Guest': '/profile/guest',
   'Profile - Account': '/profile',
-  'Rent Estimate': '/rent-estimate',
-  'Managed Properties': '/managed',
 };

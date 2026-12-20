@@ -15,7 +15,8 @@ import 'package:kiraya_central/features/property_listing/domain/entities/propert
 import 'package:kiraya_central/features/search/data/repositories/search_repository_impl.dart';
 
 /// How paying the listing fee ended, and what to tell the owner.
-typedef PaymentResult = ({bool paid, String message});
+/// [pending]: Razorpay has the money, the server has not confirmed it yet.
+typedef PaymentResult = ({bool paid, bool pending, String message});
 
 class PropertyListingController extends GetxController {
   PropertyListingController({
@@ -72,10 +73,15 @@ class PropertyListingController extends GetxController {
   /// Signed out, perhaps only because the sign-in ran out. Unsaved work is kept
   /// for this person, and the next one starts empty.
   void _leave() {
-    if (hasChanges && editing.value == null) saveDraft();
+    final unsaved = editing.value != null
+        ? _pausedDraft
+        : hasChanges
+            ? draft.value
+            : null;
+    if (unsaved != null) _store(unsaved);
     _owner = null;
     _pausedDraft = null;
-    _reopenable.clear();
+    _unpaidOrders.clear();
     _startEmpty();
   }
 
@@ -220,9 +226,11 @@ class PropertyListingController extends GetxController {
   // ------------------------------------------------------------------ publish
 
   /// False when the phone could not save it.
-  Future<bool> saveDraft() => _storage.write(
+  Future<bool> saveDraft() => _store(draft.value);
+
+  Future<bool> _store(PropertyDraft unsaved) => _storage.write(
         StorageKeys.listingDraft,
-        {...draft.value.toJson(), 'userId': _owner},
+        {...unsaved.toJson(), 'userId': _owner},
       );
 
   /// What stops the listing from being sent, or null.
@@ -273,9 +281,11 @@ class PropertyListingController extends GetxController {
       fallback: 'Could not publish the listing. Please try again.',
     );
     if (done == null) return false;
+    // Emptied at once: a full form left behind could be published a second time.
+    _startEmpty();
     created.value = done;
-    hasChanges = false;
     await _storage.delete(StorageKeys.listingDraft);
+    _openDraft();
     _refreshMyListings();
     return true;
   }
@@ -285,10 +295,16 @@ class PropertyListingController extends GetxController {
   /// The new listing that was being written when an edit was opened.
   PropertyDraft? _pausedDraft;
 
+  /// The listing being fetched for editing, as `type-id`, or null.
+  final opening = RxnString();
+
   /// Opens one of my listings in the form. Returns what went wrong, or null.
   Future<String?> startEditing(String type, String id) async {
+    final owner = _owner;
+    opening.value = '$type-$id';
     try {
       final opened = await _repository.getForEditing(type, id);
+      if (owner != _owner) return 'You were signed out. Please sign in again.';
       if (editing.value == null && hasChanges) _pausedDraft = draft.value;
       _opened = opened;
       draft.value = opened;
@@ -300,6 +316,8 @@ class PropertyListingController extends GetxController {
       return null;
     } catch (e) {
       return messageFor(e, fallback: 'Could not open the listing. Please try again.');
+    } finally {
+      opening.value = null;
     }
   }
 
@@ -326,6 +344,7 @@ class PropertyListingController extends GetxController {
     final target = editing.value;
     if (target == null) return null;
     final changed = draft.value;
+    final opened = _opened;
     final saved = await _submit(
       (onSent) => _repository.updateListing(target.type, target.id, changed, onSent: onSent),
       fallback: 'Could not save the changes. Please try again.',
@@ -344,14 +363,16 @@ class PropertyListingController extends GetxController {
       }
     }
 
+    isSubmitting.value = true; // Still saving: the form stays put.
     await remove(
-      _opened.savedPhotos.keys.where((id) => !changed.savedPhotos.containsKey(id)),
+      opened.savedPhotos.keys.where((id) => !changed.savedPhotos.containsKey(id)),
       (id) => _repository.deletePhoto(saved.type, saved.id, id),
     );
     await remove(
-      _opened.savedVideos.difference(changed.savedVideos),
+      opened.savedVideos.difference(changed.savedVideos),
       (id) => _repository.deleteVideo(saved.type, saved.id, id),
     );
+    isSubmitting.value = false;
     stopEditing();
     _refreshMyListings();
     return skipped.isEmpty
@@ -363,17 +384,17 @@ class PropertyListingController extends GetxController {
     if (Get.isRegistered<ProfileController>()) Get.find<ProfileController>().load();
   }
 
-  /// Orders whose checkout was closed without paying. The server starts no new
-  /// one for 15 minutes, so the same order is opened again.
-  final _reopenable = <String, Map<String, dynamic>>{};
+  /// Orders started but not paid. The server starts no new one for 15 minutes,
+  /// so after a closed or failed checkout the same order is opened again.
+  final _unpaidOrders = <String, Map<String, dynamic>>{};
 
   Future<Map<String, dynamic>> _order(String type, String id) async {
-    final closed = _reopenable.remove('$type-$id');
     try {
-      return await _repository.startPayment(type, id);
+      return _unpaidOrders['$type-$id'] = await _repository.startPayment(type, id);
     } on DioException catch (e) {
+      final unpaid = _unpaidOrders['$type-$id'];
       final data = e.response?.data;
-      if (closed != null && data is Map && data['code'] == 'payment-in-progress') return closed;
+      if (unpaid != null && data is Map && data['code'] == 'payment-in-progress') return unpaid;
       rethrow;
     }
   }
@@ -387,38 +408,35 @@ class PropertyListingController extends GetxController {
     }
   }
 
+  static PaymentResult _unpaid(String message) =>
+      (paid: false, pending: false, message: message);
+
   Future<PaymentResult> payFee(String type, String id) async {
-    if (isPaying.value) return (paid: false, message: 'A payment is already open.');
+    if (isPaying.value) return _unpaid('A payment is already open.');
     isPaying.value = true;
     try {
-      final order = await _order(type, id);
-      final result = await _checkout(order);
+      final result = await _checkout(await _order(type, id));
       if (result == null) {
-        _reopenable['$type-$id'] = order;
-        return (paid: false, message: 'Payment cancelled. You can pay any time from your profile.');
+        return _unpaid('Payment cancelled. You can pay any time from your profile.');
       }
+      _unpaidOrders.remove('$type-$id');
       return switch (await _verify(result)) {
-        'success' => (paid: true, message: 'Paid. Your listing is live.'),
-        'failed' => (
-            paid: false,
-            message: 'The payment did not go through. Please try again.',
-          ),
+        'success' => (paid: true, pending: false, message: 'Paid. Your listing is live.'),
+        'failed' => _unpaid('The payment did not go through. Please try again.'),
         _ => (
             paid: false,
+            pending: true,
             message: 'We are confirming your payment. Do not pay again: your listing goes live once it clears.',
           ),
       };
     } on CheckoutFailed {
-      return (paid: false, message: 'The payment did not go through. Please try again.');
+      return _unpaid('The payment did not go through. Please try again.');
     } on DioException catch (e) {
       final data = e.response?.data;
       if (data is Map && data['code'] == 'already-paid') {
-        return (paid: true, message: 'Already paid. Your listing is live.');
+        return (paid: true, pending: false, message: 'Already paid. Your listing is live.');
       }
-      return (
-        paid: false,
-        message: messageFor(e, fallback: 'Could not start the payment. Please try again.'),
-      );
+      return _unpaid(messageFor(e, fallback: 'Could not start the payment. Please try again.'));
     } finally {
       isPaying.value = false;
       _refreshMyListings();

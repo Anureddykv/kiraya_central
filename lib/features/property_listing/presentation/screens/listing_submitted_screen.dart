@@ -42,7 +42,8 @@ class _ListingSubmittedScreenState extends State<ListingSubmittedScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Obx(() {
             final listing = _controller.created.value;
-            final due = (listing?.requiresPayment ?? false) && _payment?.paid != true;
+            final confirming = _payment?.pending ?? false;
+            final due = (listing?.requiresPayment ?? false) && _payment?.paid != true && !confirming;
             final fee = _profile.quota.value?.feeInr ?? 0;
             return Column(
               children: [
@@ -55,14 +56,22 @@ class _ListingSubmittedScreenState extends State<ListingSubmittedScreen> {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    due ? Icons.currency_rupee : Icons.check,
+                    due
+                        ? Icons.currency_rupee
+                        : confirming
+                            ? Icons.hourglass_empty
+                            : Icons.check,
                     size: 28,
                     color: AppColors.ink,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  due ? 'One step left' : 'Your listing is live',
+                  due
+                      ? 'One step left'
+                      : confirming
+                          ? 'Confirming your payment'
+                          : 'Your listing is live',
                   style: AppTextStyles.h2,
                 ),
                 const SizedBox(height: 8),

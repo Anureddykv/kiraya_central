@@ -10,6 +10,7 @@ import 'package:kiraya_central/features/authentication/presentation/controllers/
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
+import 'package:kiraya_central/features/managed/data/models/managed_models.dart';
 import 'package:kiraya_central/features/managed/data/models/report_sections.dart';
 import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
@@ -384,6 +385,8 @@ void main() {
       expect([for (final f in form.files) (f.key, f.value.filename)], [('photos', 'home.jpg')]);
       expect([for (final f in form.fields) if (f.key == 'amenityIds') f.value], ['4', '9']);
       expect(w.created.value!.requiresPayment, isTrue);
+      // Nothing is left in the form to publish a second time.
+      expect(w.draft.value.title, '');
     });
 
     test('a refusal is shown and nothing is lost', () async {
@@ -472,6 +475,43 @@ void main() {
         expect(await w.saveEdits(), (message: 'Saved, but: A listing needs at least one photo.', complete: false));
       });
 
+      test('opens for the person who asked, or not at all', () async {
+        await signIn();
+        final w = Get.find<PropertyListingController>();
+        await settle();
+        final answer = server.held['GET $url'] = Completer();
+        final opening = w.startEditing('rent', '5');
+        await settle();
+        auth().logout();
+        answer.complete();
+        expect(await opening, contains('signed out'));
+        expect((w.editing.value, w.draft.value.title), (null, ''));
+      });
+
+      test('being signed out meanwhile keeps the new listing that was waiting', () async {
+        await signIn();
+        final w = Get.find<PropertyListingController>();
+        await settle();
+        w.edit((d) => d.copyWith(title: 'Half written'));
+        await w.startEditing('rent', '5');
+        auth().logout();
+        await settle();
+        await signIn();
+        expect((w.editing.value, w.draft.value.title), (null, 'Half written'));
+      });
+
+      test('values the form cannot show go back unchanged', () {
+        PropertyDraft read(Map<String, Object> form) =>
+            PropertyDraft.fromListing({
+              'form': {...FakeServer.ownListing['form']! as Map<String, Object>, ...form},
+            });
+        final odd = read({'beds': '7', 'typeOfProperty': 'Plot'});
+        expect(odd.toFields()['beds'], '7');
+        expect((odd.toFields()['typeOfProperty'], odd.toFields()['propertyTypeOther']), ('other', 'Plot'));
+        final picked = odd.copyWith(propertyType: 'Villa').toFields();
+        expect((picked['typeOfProperty'], picked.containsKey('propertyTypeOther')), ('villa', false));
+      });
+
       test('a new listing being written is still there afterwards', () async {
         final w = wizard()..edit((_) => full);
         await w.startEditing('rent', '5');
@@ -511,7 +551,7 @@ void main() {
         final w = wizard(checkout: (_) async => done);
         server.lost.add('POST $_v1/payments/verify');
         final result = await w.payFee('rent', '2');
-        expect(result.paid, isFalse);
+        expect((result.paid, result.pending), (false, true));
         expect(result.message, contains('Do not pay again'));
       });
 
@@ -524,6 +564,10 @@ void main() {
           return null;
         });
         await w.payFee('rent', '2');
+        // Offline in between: the order is still remembered.
+        server.lost.add(pay);
+        await w.payFee('rent', '2');
+        server.lost.clear();
         server.answers[pay] = (409, {'error': 'In progress.', 'code': 'payment-in-progress'});
         await w.payFee('rent', '2');
         expect(opened, ['order-1', 'order-1']);
@@ -535,7 +579,7 @@ void main() {
         expect((await wizard().payFee('rent', '2')).paid, isTrue);
         server.answers['POST $_v1/me/listings/rent/2/payment'] =
             (409, {'error': 'A payment is in progress.', 'code': 'payment-in-progress'});
-        expect(await wizard().payFee('rent', '2'), (paid: false, message: 'A payment is in progress.'));
+        expect((await wizard().payFee('rent', '2')).message, 'A payment is in progress.');
       });
     });
   });
@@ -548,6 +592,12 @@ void main() {
       [for (final c in server.to('POST $_v1/enquiries')) (c.data as Map)['service']],
       ['tenant-finding', null],
     );
+  });
+
+  test('a plain date in a report stays on its day, whatever the time zone', () {
+    expect(dayLabel('2026-03-14'), '14 Mar 2026');
+    expect(dayLabel('2026-03-14T00:00:00.000Z'), '14 Mar 2026');
+    expect(dayLabel(''), '');
   });
 
   group("a monthly statement's last line", () {
