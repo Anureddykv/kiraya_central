@@ -50,50 +50,41 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 16),
               AppTextField(
-                controller: emailController,
+                label: AppStrings.email,
                 hint: AppStrings.emailHint,
+                initialValue: emailController.text,
                 keyboardType: TextInputType.emailAddress,
+                onChanged: (v) => emailController.text = v,
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: Text(
-                'Cancel',
-                style: AppTextStyles.medium14.copyWith(color: AppColors.muted),
-              ),
+              child: Text('Cancel', style: AppTextStyles.medium14),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                foregroundColor: AppColors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-              ),
+            AppButton(
+              label: 'Send Reset Link',
+              height: 40,
               onPressed: () async {
                 final emailVal = emailController.text.trim();
                 if (!Validators.isValidEmail(emailVal)) {
-                  showTopError(context, 'Please enter a valid email address');
+                  showTopNotification(context, 'Please enter a valid email address');
                   return;
                 }
                 Navigator.of(dialogCtx).pop();
                 final success = await auth.sendForgotPassword(emailVal);
-                if (context.mounted) {
-                  if (success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Password reset link has been sent to your email.'),
-                        duration: Duration(seconds: 3),
-                      ),
-                    );
-                  } else if (auth.errorMessage.value != null) {
-                    showTopError(context, auth.errorMessage.value!);
-                  }
+                if (!context.mounted) return;
+                if (success) {
+                  showTopNotification(
+                    context,
+                    'Password reset link sent to your email.',
+                    isError: false,
+                  );
+                } else if (auth.errorMessage.value != null) {
+                  showTopNotification(context, auth.errorMessage.value!);
                 }
               },
-              child: const Text('Send Reset Link'),
             ),
           ],
         );
@@ -118,167 +109,186 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity),
+                      minHeight: (constraints.maxHeight - 48)
+                          .clamp(0, double.infinity),
                     ),
                     child: IntrinsicHeight(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Obx(
-                        () => IconButton(
-                          padding: EdgeInsets.zero,
-                          alignment: Alignment.centerLeft,
-                          constraints: const BoxConstraints(
-                              minWidth: 44, minHeight: 44),
-                          onPressed: () => context.go(RoutePaths.quickListing),
-                          icon: Icon(
-                            profile.isAndroidPlatform
-                                ? Icons.arrow_back
-                                : Icons.chevron_left,
-                            size: 22,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Image.asset(AppAssets.logoDark, width: 40, height: 40),
-                      const SizedBox(height: 16),
-                      Text(
-                        AppStrings.welcomeBack,
-                        style: AppTextStyles.h1.copyWith(height: 36 / 24),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Sign in with your email and password to continue.',
-                        style: AppTextStyles.muted14,
-                      ),
-                      const SizedBox(height: 28),
-                      AppTextField(
-                        label: AppStrings.email,
-                        hint: AppStrings.emailHint,
-                        initialValue: auth.email.value,
-                        keyboardType: TextInputType.emailAddress,
-                        onChanged: auth.setEmail,
-                      ),
-                      const SizedBox(height: 16),
-                      AppTextField(
-                        label: 'Password',
-                        hint: 'Enter your password',
-                        initialValue: auth.password.value,
-                        obscureText: _obscurePassword,
-                        onChanged: auth.setPassword,
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppColors.muted,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: GestureDetector(
-                          onTap: () => _openForgotPasswordDialog(context, auth),
-                          child: Text(
-                            'Forgot password?',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w600,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Obx(
+                            () => IconButton(
+                              padding: EdgeInsets.zero,
+                              alignment: Alignment.centerLeft,
+                              constraints: const BoxConstraints(
+                                  minWidth: 44, minHeight: 44),
+                              onPressed: () =>
+                                  context.go(RoutePaths.quickListing),
+                              icon: Icon(
+                                profile.isAndroidPlatform
+                                    ? Icons.arrow_back
+                                    : Icons.chevron_left,
+                                size: 22,
+                                color: AppColors.muted,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Obx(
-                        () => AppButton(
-                          label: auth.isLoading.value ? 'Signing in…' : 'Login',
-                          enabled: !auth.isLoading.value,
-                          onPressed: () async {
-                            final emailVal = auth.email.value.trim();
-                            final passVal = auth.password.value;
-
-                            if (!Validators.isValidEmail(emailVal)) {
-                              showTopError(context, 'Please enter a valid email address');
-                              return;
-                            }
-                            if (passVal.isEmpty) {
-                              showTopError(context, 'Please enter your password');
-                              return;
-                            }
-
-                            final success = await auth.loginWithEmail(
-                              emailInput: emailVal,
-                              passwordInput: passVal,
-                            );
-
-                            if (context.mounted) {
-                              if (success) {
-                                continueAfterSignIn(context);
-                              } else if (auth.errorMessage.value != null) {
-                                showTopError(context, auth.errorMessage.value!);
-                              }
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          const Expanded(child: Divider(color: AppColors.border)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(AppStrings.or, style: AppTextStyles.caption),
+                          const SizedBox(height: 24),
+                          Image.asset(AppAssets.logoDark, width: 40, height: 40),
+                          const SizedBox(height: 16),
+                          Text(
+                            AppStrings.welcomeBack,
+                            style: AppTextStyles.h1.copyWith(height: 36 / 24),
                           ),
-                          const Expanded(child: Divider(color: AppColors.border)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Sign in with your email and password to continue.',
+                            style: AppTextStyles.muted14,
+                          ),
+                          const SizedBox(height: 28),
+                          AppTextField(
+                            label: AppStrings.email,
+                            hint: AppStrings.emailHint,
+                            initialValue: auth.email.value,
+                            keyboardType: TextInputType.emailAddress,
+                            onChanged: auth.setEmail,
+                          ),
+                          const SizedBox(height: 16),
+                          AppTextField(
+                            label: 'Password',
+                            hint: 'Enter your password',
+                            initialValue: auth.password.value,
+                            obscureText: _obscurePassword,
+                            onChanged: auth.setPassword,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 20,
+                                color: AppColors.muted,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  _openForgotPasswordDialog(context, auth),
+                              child: Text(
+                                'Forgot password?',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Obx(
+                            () => AppButton(
+                              label: auth.isLoading.value
+                                  ? 'Signing in…'
+                                  : 'Login',
+                              enabled: !auth.isLoading.value,
+                              onPressed: () async {
+                                final emailVal = auth.email.value.trim();
+                                final passVal = auth.password.value;
+
+                                if (!Validators.isValidEmail(emailVal)) {
+                                  showTopNotification(
+                                    context,
+                                    'Please enter a valid email address',
+                                  );
+                                  return;
+                                }
+                                if (passVal.isEmpty) {
+                                  showTopNotification(
+                                    context,
+                                    'Please enter your password',
+                                  );
+                                  return;
+                                }
+
+                                final success = await auth.loginWithEmail(
+                                  emailInput: emailVal,
+                                  passwordInput: passVal,
+                                );
+                                if (!context.mounted) return;
+                                if (success) {
+                                  continueAfterSignIn(context);
+                                } else if (auth.errorMessage.value != null) {
+                                  showTopNotification(
+                                    context,
+                                    auth.errorMessage.value!,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(child: Divider(color: AppColors.border)),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 16),
+                                child: Text('or', style: AppTextStyles.muted14),
+                              ),
+                              Expanded(child: Divider(color: AppColors.border)),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          SocialLoginButton(
+                            label: AppStrings.continueWithGoogle,
+                            onPressed: () async {
+                              final success = await auth.loginWithGoogle();
+                              if (context.mounted) {
+                                if (success) {
+                                  continueAfterSignIn(context);
+                                } else if (auth.errorMessage.value != null) {
+                                  showTopNotification(
+                                    context,
+                                    auth.errorMessage.value!,
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                          const Spacer(),
+                          const SizedBox(height: 24),
+                          Center(
+                            child: GestureDetector(
+                              onTap: () => context.go(
+                                withNext(context, RoutePaths.createAccount),
+                              ),
+                              child: Text.rich(
+                                TextSpan(
+                                  text: AppStrings.newHere,
+                                  style: AppTextStyles.muted14,
+                                  children: [
+                                    TextSpan(
+                                      text: AppStrings.createAccount,
+                                      style: AppTextStyles.medium14,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      SocialLoginButton(
-                        label: AppStrings.continueWithGoogle,
-                        onPressed: () async {
-                          final success = await auth.loginWithGoogle();
-                          if (context.mounted) {
-                            if (success) {
-                              continueAfterSignIn(context);
-                            } else if (auth.errorMessage.value != null) {
-                              showTopError(context, auth.errorMessage.value!);
-                            }
-                          }
-                        },
-                      ),
-                      const Spacer(),
-                      const SizedBox(height: 24),
-                      Center(
-                        child: GestureDetector(
-                          onTap: () => context.go(withNext(context, RoutePaths.createAccount)),
-                          child: Text.rich(
-                            TextSpan(
-                              text: AppStrings.newHere,
-                              style: AppTextStyles.muted14,
-                              children: [
-                                TextSpan(
-                                  text: AppStrings.createAccount,
-                                  style: AppTextStyles.medium14,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
-          },
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
