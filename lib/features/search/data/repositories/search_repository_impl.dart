@@ -9,12 +9,68 @@ class SearchResultData {
     required this.total,
     required this.page,
     required this.totalPages,
+    this.relaxed = const [],
+    this.placeFound = true,
   });
 
   final List<DemoListing> items;
   final int total;
   final int page;
   final int totalPages;
+
+  /// Filters the server dropped because they left nothing to show.
+  final List<String> relaxed;
+
+  /// False when the place searched is not on the map, so the results ignore it.
+  final bool placeFound;
+}
+
+/// A place offered while typing. [resolve] it for the full address.
+class PlaceSuggestion {
+  const PlaceSuggestion({required this.id, required this.label, this.secondary = '', this.place});
+
+  final String id;
+  final String label;
+  final String secondary;
+  final PlaceDetails? place;
+
+  String get text => secondary.isEmpty ? label : '$label, $secondary';
+
+  factory PlaceSuggestion.fromJson(Map<String, dynamic> j) => PlaceSuggestion(
+        id: '${j['id'] ?? ''}',
+        label: '${j['label'] ?? ''}',
+        secondary: '${j['secondary'] ?? ''}',
+        place: j['place'] is Map<String, dynamic>
+            ? PlaceDetails.fromJson(j['place'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class PlaceDetails {
+  const PlaceDetails({
+    required this.address,
+    required this.city,
+    required this.state,
+    required this.zip,
+    required this.lat,
+    required this.lng,
+  });
+
+  final String address;
+  final String city;
+  final String state;
+  final String zip;
+  final double lat;
+  final double lng;
+
+  factory PlaceDetails.fromJson(Map<String, dynamic> j) => PlaceDetails(
+        address: '${j['address'] ?? ''}',
+        city: '${j['city'] ?? ''}',
+        state: '${j['state'] ?? ''}',
+        zip: '${j['zip'] ?? ''}',
+        lat: (j['lat'] as num).toDouble(),
+        lng: (j['lng'] as num).toDouble(),
+      );
 }
 
 class SearchRepositoryImpl {
@@ -23,6 +79,7 @@ class SearchRepositoryImpl {
 
   final ApiClient _apiClient;
 
+  /// The website's search. Values are the API's own codes; lists are comma separated.
   Future<SearchResultData> searchProperties({
     int page = 1,
     int perPage = 10,
@@ -30,130 +87,101 @@ class SearchRepositoryImpl {
     String? near,
     String? sort,
     String? query,
-    String? bhk,
+    String? propertyType,
+    String? beds,
+    String? baths,
     String? furnishing,
+    int? minPrice,
+    int? maxPrice,
   }) async {
-    final path = AppConfig.instance.listingsUrl;
     final params = <String, dynamic>{
       'page': page,
       'perPage': perPage,
-      if (type != null && type.isNotEmpty) 'type': type,
-      if (near != null && near.isNotEmpty) 'near': near,
-      if (sort != null && sort.isNotEmpty) 'sort': sort,
-      if (query != null && query.isNotEmpty) 'search': query,
-      if (bhk != null && bhk.isNotEmpty) 'beds': bhk,
-      if (furnishing != null && furnishing.isNotEmpty) 'furnishing': furnishing,
-    };
+      'type': ?type,
+      'near': ?near,
+      'sort': ?sort,
+      'q': ?query,
+      'propertyType': ?propertyType,
+      'beds': ?beds,
+      'baths': ?baths,
+      'furnishing': ?furnishing,
+      'minPrice': ?minPrice,
+      'maxPrice': ?maxPrice,
+    }..removeWhere((_, v) => v == '');
 
-    debugPrint('[SEARCH REPO] GET Listings -> URL: $path | Params: $params');
     final response = await _apiClient.get<Map<String, dynamic>>(
-      path,
+      AppConfig.instance.propertiesUrl,
       queryParameters: params,
     );
     final data = response.data ?? {};
-    final rawList = data['items'] as List<dynamic>? ?? [];
-    final items = rawList
-        .map((j) => DemoListing.fromJson(j as Map<String, dynamic>))
-        .toList();
+    final items = [
+      for (final j in data['items'] as List? ?? const [])
+        DemoListing.fromJson(j as Map<String, dynamic>),
+    ];
     final total = (data['total'] as num?)?.toInt() ?? items.length;
-    final totalPages = (data['totalPages'] as num?)?.toInt() ?? 1;
-
-    debugPrint('[SEARCH REPO] SUCCESS -> Page: $page/$totalPages | Total: $total | Items: ${items.length}');
     return SearchResultData(
       items: items,
       total: total,
       page: page,
-      totalPages: totalPages,
+      totalPages: (total / perPage).ceil(),
+      relaxed: [for (final r in data['relaxed'] as List? ?? const []) '$r'],
+      placeFound: data['nearFound'] != false,
     );
   }
 
   Future<DemoListing?> getPropertyDetails(String type, String id) async {
-    final path = '${AppConfig.instance.baseUrl}/api/listings/$type/$id';
-    debugPrint('[SEARCH REPO] GET Listing Details -> URL: $path');
-    final response = await _apiClient.get<Map<String, dynamic>>(path);
+    final response = await _apiClient.get<Map<String, dynamic>>(
+      '${AppConfig.instance.listingsUrl}/$type/$id',
+    );
     final data = response.data;
-    if (data != null) {
-      return DemoListing.fromJson(data);
-    }
-    return null;
+    return data == null ? null : DemoListing.fromJson(data);
   }
 
-  Future<List<String>> getPlaceSuggestions(String query, String session, {bool areas = false}) async {
+  /// Places as you type. [session] groups the calls of one search, which is how
+  /// Google bills them. A failed lookup offers nothing: an address can always be typed.
+  Future<List<PlaceSuggestion>> getPlaceSuggestions(
+    String query,
+    String session, {
+    bool areas = false,
+  }) async {
     final trimmed = query.trim();
-    if (trimmed.length < 2 || trimmed.length > 120) {
-      return [];
-    }
-    final path = '${AppConfig.instance.baseUrl}/api/places';
-    final params = <String, dynamic>{
-      'q': trimmed,
-      'session': session,
-      if (areas) 'areas': 1,
-    };
-
-    debugPrint('[SEARCH REPO] GET Places -> URL: $path | Params: $params');
+    if (trimmed.length < 2 || trimmed.length > 120) return [];
     try {
       final response = await _apiClient.get<Map<String, dynamic>>(
-        path,
-        queryParameters: params,
+        AppConfig.instance.placesUrl,
+        queryParameters: {
+          'q': trimmed,
+          'session': session,
+          if (areas) 'areas': 1,
+        },
       );
-      final data = response.data ?? {};
-      final rawList = data['items'] as List<dynamic>? ?? [];
-      return rawList.map((item0) {
-        if (item0 is Map) {
-          final label = item0['label']?.toString() ?? '';
-          final secondary = item0['secondary']?.toString() ?? '';
-          return secondary.isNotEmpty ? '$label, $secondary' : label;
-        }
-        return item0.toString();
-      }).where((s) => s.isNotEmpty).toList();
+      return [
+        for (final j in response.data?['items'] as List? ?? const [])
+          PlaceSuggestion.fromJson(j as Map<String, dynamic>),
+      ];
     } catch (e) {
-      debugPrint('[SEARCH REPO] Places error (returning empty per spec): $e');
-      return []; // Per API Guide: Provider errors return an empty result, never an error
-    }
-  }
-
-  Future<List<String>> getMarketAreas(String city) async {
-    final path = '${AppConfig.instance.baseUrl}/api/market-analysis/areas';
-    final params = <String, dynamic>{
-      'state': city.trim().toLowerCase(),
-    };
-
-    debugPrint('[SEARCH REPO] GET Market Areas -> URL: $path | Params: $params');
-    try {
-      final response = await _apiClient.get<List<dynamic>>(
-        path,
-        queryParameters: params,
-      );
-      final rawList = response.data ?? [];
-      return rawList.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
-    } catch (e) {
-      debugPrint('[SEARCH REPO] Market areas error: $e');
+      debugPrint('[SEARCH] places: ${e.runtimeType}');
       return [];
     }
   }
 
-  Future<Map<String, dynamic>> getOptions() async {
-    final path = AppConfig.instance.optionsUrl;
-    debugPrint('[SEARCH REPO] GET Options -> URL: $path');
+  /// The full address and map point of a picked suggestion, or null.
+  Future<PlaceDetails?> resolvePlace(PlaceSuggestion suggestion, String session) async {
+    if (suggestion.place != null) return suggestion.place;
     try {
-      final response = await _apiClient.get<Map<String, dynamic>>(path);
-      return response.data ?? {};
+      final response = await _apiClient.get<Map<String, dynamic>>(
+        AppConfig.instance.placesUrl,
+        queryParameters: {'id': suggestion.id, 'session': session},
+      );
+      final place = response.data?['place'];
+      return place is Map<String, dynamic> ? PlaceDetails.fromJson(place) : null;
     } catch (e) {
-      debugPrint('[SEARCH REPO] Options error: $e');
-      return {};
+      debugPrint('[SEARCH] place: ${e.runtimeType}');
+      return null;
     }
   }
 
-  Future<List<dynamic>> getNearbyListings(String type, String id) async {
-    final path = '${AppConfig.instance.baseUrl}/api/listings/$type/$id/nearby';
-    debugPrint('[SEARCH REPO] GET Nearby -> URL: $path');
-    try {
-      final response = await _apiClient.get<Map<String, dynamic>>(path);
-      final data = response.data ?? {};
-      return data['items'] as List<dynamic>? ?? [];
-    } catch (e) {
-      debugPrint('[SEARCH REPO] Nearby error: $e');
-      return [];
-    }
-  }
+  /// Every choice list the forms and filters show.
+  Future<Map<String, dynamic>> getOptions() async =>
+      (await _apiClient.get<Map<String, dynamic>>(AppConfig.instance.optionsUrl)).data ?? {};
 }

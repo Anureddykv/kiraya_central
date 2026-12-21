@@ -8,6 +8,7 @@ import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_empty_state.dart';
+import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class SavedPropertiesScreen extends StatelessWidget {
@@ -33,7 +34,11 @@ class SavedPropertiesScreen extends StatelessWidget {
                         .copyWith(fontSize: 24, height: 36 / 24),
                   ),
                   Expanded(
-                    child: AppEmptyState(
+                    child: favorites.isLoading.value
+                        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                        : favorites.hasError.value
+                            ? AppErrorWidget(onRetry: favorites.load)
+                            : AppEmptyState(
                       icon: Icons.favorite_border,
                       title: AppStrings.noSavedListings,
                       subtitle: AppStrings.savedListingsSubtitle,
@@ -56,14 +61,13 @@ class SavedPropertiesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                '${saved.length} listings saved',
+                saved.length == 1 ? '1 listing saved' : '${saved.length} listings saved',
                 style: AppTextStyles.muted14,
               ),
               const SizedBox(height: 12),
               for (final item in saved) ...[
                 CompactListingRow(
                   listing: item,
-                  filledHeart: true,
                   onTap: () => context.push(
                     item.isSale
                         ? '/property/sale/${item.id}'

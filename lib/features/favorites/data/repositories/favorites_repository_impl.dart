@@ -1,41 +1,25 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
 import 'package:kiraya_central/core/network/api_client.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class FavoritesRepositoryImpl {
   FavoritesRepositoryImpl({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+      : _api = apiClient ?? ApiClient.instance;
 
-  final ApiClient _apiClient;
+  final ApiClient _api;
+
+  String get _url => '${AppConfig.instance.mobileApiUrl}/me/favourites';
 
   Future<List<DemoListing>> getFavorites() async {
-    final path = '${AppConfig.instance.baseUrl}/api/me/favourites';
-    debugPrint('[FAV REPO] GET Favorites -> URL: $path');
-    try {
-      final response = await _apiClient.get<Map<String, dynamic>>(path);
-      final data = response.data ?? {};
-      final rawList = data['items'] as List<dynamic>? ?? [];
-      return rawList
-          .map((e) => DemoListing.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      debugPrint('[FAV REPO] Get favorites error: $e');
-      return [];
-    }
+    final res = await _api.get<Map<String, dynamic>>(_url);
+    return [
+      for (final j in res.data?['items'] as List? ?? const [])
+        DemoListing.fromJson(j as Map<String, dynamic>),
+    ];
   }
 
-  Future<void> toggleFavorite(String type, String id, bool save) async {
-    final path = '${AppConfig.instance.baseUrl}/api/me/favourites/$type/$id';
-    debugPrint('[FAV REPO] ${save ? "PUT" : "DELETE"} Favorite -> URL: $path');
-    try {
-      if (save) {
-        await _apiClient.put<Map<String, dynamic>>(path);
-      } else {
-        await _apiClient.delete<Map<String, dynamic>>(path);
-      }
-    } catch (e) {
-      debugPrint('[FAV REPO] Toggle favorite error: $e');
-    }
+  Future<void> setSaved(DemoListing listing, {required bool saved}) async {
+    final url = '$_url/${listing.type}/${listing.id}';
+    saved ? await _api.put<dynamic>(url) : await _api.delete<dynamic>(url);
   }
 }

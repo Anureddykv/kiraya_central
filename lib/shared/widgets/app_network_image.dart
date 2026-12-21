@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
-import 'package:kiraya_central/core/constants/app_assets.dart';
 
+/// A photo from the server. A missing or broken one shows a plain placeholder,
+/// never a picture of some other home.
 class AppNetworkImage extends StatelessWidget {
   const AppNetworkImage({
     super.key,
@@ -9,71 +10,43 @@ class AppNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
-    this.fallbackAsset = AppAssets.kondapur,
+    this.headers,
   });
 
   final String imageUrl;
   final double? width;
   final double? height;
   final BoxFit fit;
-  final String fallbackAsset;
+
+  /// For a picture only its owner may see.
+  final Map<String, String>? headers;
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl.isEmpty) {
-      return Image.asset(
-        fallbackAsset,
-        width: width,
-        height: height,
-        fit: fit,
-      );
-    }
+    if (imageUrl.isEmpty) return _placeholder(noPhoto: true);
+    return Image.network(
+      imageUrl,
+      headers: headers,
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (_, _, _) => _placeholder(noPhoto: true),
+      loadingBuilder: (_, child, progress) =>
+          progress == null ? child : _placeholder(noPhoto: false),
+    );
+  }
 
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return Image.network(
-        imageUrl,
+  Widget _placeholder({required bool noPhoto}) => Container(
         width: width,
         height: height,
-        fit: fit,
-        errorBuilder: (context, error, stackTrace) {
-          return Image.asset(
-            fallbackAsset,
-            width: width,
-            height: height,
-            fit: fit,
-          );
-        },
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(
-            width: width,
-            height: height,
-            color: AppColors.border,
-            child: const Center(
-              child: SizedBox(
+        color: AppColors.photoFallback,
+        alignment: Alignment.center,
+        child: noPhoto
+            ? const Icon(Icons.home_outlined, size: 28, color: AppColors.muted)
+            : const SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
-            ),
-          );
-        },
       );
-    }
-
-    return Image.asset(
-      imageUrl,
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (context, error, stackTrace) {
-        return Image.asset(
-          fallbackAsset,
-          width: width,
-          height: height,
-          fit: fit,
-        );
-      },
-    );
-  }
 }

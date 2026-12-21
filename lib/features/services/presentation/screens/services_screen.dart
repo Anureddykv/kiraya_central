@@ -59,6 +59,12 @@ class ServicesScreen extends StatelessWidget {
           children: [
             Text(AppStrings.ourServices, style: AppTextStyles.display.copyWith(fontSize: 24)),
             const SizedBox(height: 16),
+            _ServiceTile(
+              title: AppStrings.rentEstimate,
+              body: AppStrings.rentEstimateDesc,
+              onTap: () => context.push(RoutePaths.rentEstimate),
+            ),
+            const SizedBox(height: 12),
             for (final item in items) ...[
               _ServiceTile(
                 title: item.$1,

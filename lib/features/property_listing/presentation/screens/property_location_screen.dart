@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
-import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
+import 'package:kiraya_central/features/property_listing/presentation/widgets/address_field.dart';
 import 'package:kiraya_central/features/property_listing/presentation/widgets/listing_wizard_scaffold.dart';
+import 'package:kiraya_central/shared/widgets/app_dropdown.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 
 class PropertyLocationScreen extends StatelessWidget {
@@ -20,70 +21,67 @@ class PropertyLocationScreen extends StatelessWidget {
       stepLabel: 'Location',
       title: 'Location',
       onContinue: () {
-        if (!controller.validateLocationStep()) return;
-        controller.setStep(3);
-        context.push(RoutePaths.listingPrice);
+        if (controller.finishStep(2)) context.push(RoutePaths.listingPrice);
       },
       child: Obx(() {
         final draft = controller.draft.value;
-        final err = controller.validationError.value;
-        final cities = controller.cities;
-        final selectedCity = cities.contains(draft.city) ? draft.city : cities.first;
-
+        final filled = controller.filledIn.value;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('City', style: AppTextStyles.medium14),
-            const SizedBox(height: 8),
-            Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.focusBorder),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: selectedCity,
-                  isExpanded: true,
-                  icon: const Icon(Icons.keyboard_arrow_down,
-                      color: AppColors.ink),
-                  style: AppTextStyles.body14,
-                  items: [
-                    for (final c in cities)
-                      DropdownMenuItem(value: c, child: Text(c)),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) controller.setCity(v);
-                  },
-                ),
-              ),
+            AddressField(key: ValueKey('address-$filled'), controller: controller),
+            const SizedBox(height: 6),
+            Text(
+              draft.latitude != null
+                  ? 'Pinned on the map.'
+                  : 'Pick a suggestion to pin the home on the map, or type the full address.',
+              style: AppTextStyles.caption,
             ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    key: ValueKey('city-$filled'),
+                    label: 'City',
+                    hint: 'Hyderabad',
+                    initialValue: draft.city,
+                    onChanged: (v) => controller.edit((d) => d.copyWith(city: v)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AppTextField(
+                    key: ValueKey('zip-$filled'),
+                    label: 'PIN code',
+                    hint: '500084',
+                    initialValue: draft.zip,
+                    keyboardType: TextInputType.number,
+                    onChanged: (v) => controller.edit((d) => d.copyWith(zip: v)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            AppDropdown(
+              label: 'State',
+              value: draft.state,
+              options: controller.states,
+              onChanged: (v) => controller.edit((d) => d.copyWith(state: v)),
+            ),
+            if (controller.choicesFailed.value)
+              TextButton(
+                onPressed: controller.loadChoices,
+                child: const Text('Could not load the states. Tap to try again.'),
+              ),
             const SizedBox(height: 20),
             AppTextField(
-              label: 'Locality',
-              hint: 'e.g. Kondapur, Gachibowli',
-              initialValue: draft.locality,
-              onChanged: controller.setLocality,
-            ),
-            if (err != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                err,
-                style: AppTextStyles.caption.copyWith(color: AppColors.error),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Container(
-              height: 144,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.photoFallback,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Text('Drop a pin on the map', style: AppTextStyles.muted14),
+              key: ValueKey('postal-$filled'),
+              label: 'Postal address (if different)',
+              hint: 'As written on letters and bills',
+              initialValue: draft.postalAddress,
+              onChanged: (v) => controller.edit((d) => d.copyWith(postalAddress: v)),
             ),
           ],
         );

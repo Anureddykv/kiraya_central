@@ -7,7 +7,6 @@ class RoutePaths {
   static const String directCommunication = '/onboarding/direct-communication';
   static const String quickListing = '/onboarding/quick-listing';
   static const String login = '/login';
-  static const String verifyPhone = '/verify-phone';
   static const String createAccount = '/create-account';
   static const String home = '/home';
   static const String search = '/search';
@@ -27,6 +26,13 @@ class RoutePaths {
   static const String propertyManagement = '/property-management';
   static const String guestProfile = '/profile/guest';
   static const String userProfile = '/profile';
+  static const String rentEstimate = '/rent-estimate';
+  static const String managedProperties = '/managed';
+  static const String managedProperty = '/managed/:id';
+  static const String propertyPapers = '/papers/:type/:id';
+  static const String report = '/reports/:id';
+
+  static String papersOf(String type, String id) => '/papers/$type/$id';
 }
 
 /// Used by the temporary screen-jump list (concrete paths, :id replaced by 1).
@@ -36,7 +42,6 @@ const Map<String, String> kDevScreenRoutes = {
   'Direct Owner Communication Onboarding': '/onboarding/direct-communication',
   'Quick Listing Onboarding': '/onboarding/quick-listing',
   'Login Screen': '/login',
-  'Verify Phone Number': '/verify-phone',
   'Create Account': '/create-account',
   'Home Screen': '/home',
   'Property Search': '/search',

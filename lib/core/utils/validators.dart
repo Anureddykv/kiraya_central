@@ -3,7 +3,7 @@ class Validators {
 
   static bool isValidEmail(String? email) {
     if (email == null || email.trim().isEmpty) return false;
-    final emailRegex = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
+    final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
     return emailRegex.hasMatch(email.trim());
   }
 
@@ -26,4 +26,8 @@ class Validators {
     }
     return null;
   }
+
+  /// The server's rule: at least ten digits, whatever sits between them.
+  static bool isValidPhone(String? phone) =>
+      (phone ?? '').replaceAll(RegExp(r'\D'), '').length >= 10;
 }

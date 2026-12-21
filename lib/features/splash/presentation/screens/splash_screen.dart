@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_guards.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/core/constants/app_assets.dart';
@@ -25,7 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _goNext() {
     if (!mounted) return;
-    context.go(RoutePaths.verifiedHomes);
+    context.go(isSignedIn ? RoutePaths.home : RoutePaths.verifiedHomes);
   }
 
   @override

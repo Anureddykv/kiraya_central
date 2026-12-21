@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
+import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/widgets/listing_wizard_scaffold.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
@@ -19,8 +20,7 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
       stepLabel: 'Details',
       title: 'Details & amenities',
       onContinue: () {
-        controller.setStep(5);
-        context.push(RoutePaths.listingPhotos);
+        if (controller.finishStep(4)) context.push(RoutePaths.listingPhotos);
       },
       child: Obx(() {
         final draft = controller.draft.value;
@@ -30,29 +30,33 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Furnishing', style: AppTextStyles.medium14),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (int i = 0; i < furnishingList.length; i++) ...[
-                  Expanded(
-                    child: SelectChip(
-                      label: furnishingList[i],
-                      selected: draft.furnishing == furnishingList[i],
-                      onTap: () => controller.setFurnishing(furnishingList[i]),
+            if (!draft.isPlot) ...[
+              Text('Furnishing', style: AppTextStyles.medium14),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 8,
+                children: [
+                  for (final f in PropertyDraft.furnishingOptions.keys)
+                    Expanded(
+                      child: SelectChip(
+                        label: f,
+                        selected: draft.furnishing == f,
+                        onTap: () =>
+                            controller.edit((d) => d.copyWith(furnishing: f)),
+                      ),
                     ),
-                  ),
-                  if (i < furnishingList.length - 1) const SizedBox(width: 8),
                 ],
-              ],
-            ),
-            const SizedBox(height: 20),
+              ),
+              const SizedBox(height: 20),
+            ],
             AppTextField(
+              key: ValueKey('description-${controller.filledIn.value}'),
               label: 'Description',
               hint: "Describe the property, neighbourhood, what's nearby",
               initialValue: draft.description,
               maxLines: 4,
-              onChanged: controller.setDescription,
+              onChanged: (v) =>
+                  controller.edit((d) => d.copyWith(description: v)),
             ),
             const SizedBox(height: 20),
             Text('Amenities', style: AppTextStyles.medium14),
@@ -61,15 +65,20 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final a in amenitiesList)
+                for (final a in controller.amenities)
                   SelectChip(
-                    label: a,
+                    label: a.name,
                     isPill: true,
-                    selected: draft.amenities.contains(a),
-                    onTap: () => controller.toggleAmenity(a),
+                    selected: draft.amenityIds.contains(a.id),
+                    onTap: () => controller.toggleAmenity(a.id),
                   ),
               ],
             ),
+            if (controller.choicesFailed.value)
+              TextButton(
+                onPressed: controller.loadChoices,
+                child: const Text('Could not load the amenities. Tap to try again.'),
+              ),
           ],
         );
       }),

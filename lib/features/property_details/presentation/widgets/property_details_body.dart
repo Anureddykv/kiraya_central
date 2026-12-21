@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
-import 'package:kiraya_central/core/constants/app_assets.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/nearby_places.dart';
+import 'package:kiraya_central/features/property_details/presentation/widgets/schedule_visit_sheet.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
+import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class PropertyDetailsBody extends StatefulWidget {
   const PropertyDetailsBody({super.key, required this.listing});
@@ -39,8 +42,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
 
   List<String> _galleryImages(DemoListing listing) {
     if (listing.images.isNotEmpty) return listing.images;
-    if (listing.image.isNotEmpty) return [listing.image];
-    return [AppAssets.kondapur];
+    return [listing.image];
   }
 
   Future<void> _openScheduleVisitSheet(
@@ -48,143 +50,18 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
     PropertyDetailsController details,
     DemoListing listing,
   ) async {
-    details.resetVisitSelection();
-    await showModalBottomSheet<void>(
+    final sent = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (sheetContext) {
-        return Obx(() {
-          final selectedDate = details.selectedVisitDate.value;
-          final selectedTime = details.selectedVisitTime.value;
-          final ready = details.canConfirmVisit;
-
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.border,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text('Schedule a visit', style: AppTextStyles.h2),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        icon: const Icon(Icons.close,
-                            size: 20, color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  const SizedBox(height: 16),
-                  Text('Choose a date', style: AppTextStyles.medium14),
-                  const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final d in PropertyDetailsController.visitDates)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(d),
-                              selected: selectedDate == d,
-                              onSelected: (_) => details.selectVisitDate(d),
-                              selectedColor: AppColors.ink,
-                              labelStyle: AppTextStyles.medium14.copyWith(
-                                color: selectedDate == d
-                                    ? AppColors.surface
-                                    : AppColors.ink,
-                              ),
-                              backgroundColor: AppColors.surface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.sm),
-                                side: BorderSide(
-                                  color: selectedDate == d
-                                      ? AppColors.ink
-                                      : AppColors.border,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Choose time slot', style: AppTextStyles.medium14),
-                  const SizedBox(height: 10),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 2.5,
-                    children: [
-                      for (final t in PropertyDetailsController.visitTimes)
-                        GestureDetector(
-                          onTap: () => details.selectVisitTime(t),
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: selectedTime == t
-                                  ? AppColors.ink
-                                  : AppColors.surface,
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              border: Border.all(
-                                color: selectedTime == t
-                                    ? AppColors.ink
-                                    : AppColors.border,
-                              ),
-                            ),
-                            child: Text(
-                              t,
-                              style: AppTextStyles.body14.copyWith(
-                                color: selectedTime == t
-                                    ? AppColors.surface
-                                    : AppColors.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  AppButton(
-                    label: ready ? 'Confirm visit' : 'Select date and time',
-                    enabled: ready,
-                    onPressed: ready
-                        ? () {
-                            details.scheduleVisit(listing);
-                            Navigator.of(sheetContext).pop();
-                          }
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          );
-        });
-      },
+      builder: (_) => ScheduleVisitSheet(listing: listing, details: details),
     );
+    if (sent == true && context.mounted) {
+      showTopNotification(context, 'Visit requested. The owner will contact you.');
+    }
   }
 
   @override
@@ -255,13 +132,12 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                                       const Spacer(),
                                       Obx(() {
                                         final saved =
-                                            favorites.isSaved(listing.id);
+                                            favorites.isSaved(listing);
                                         return _circle(
                                           saved
                                               ? Icons.favorite
                                               : Icons.favorite_border,
-                                          () => favorites
-                                              .toggleSaved(listing.id),
+                                          () => toggleSavedHome(context, listing),
                                         );
                                       }),
                                       const SizedBox(width: 8),
@@ -390,21 +266,23 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                         listing.priceLabel,
                         style: AppTextStyles.h1.copyWith(height: 32 / 24),
                       ),
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+                      if (listing.isNegotiable) ...[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: AppColors.border),
+                              borderRadius: BorderRadius.circular(AppRadius.full),
+                            ),
+                            child: Text('Negotiable', style: AppTextStyles.caption),
                           ),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.border),
-                            borderRadius: BorderRadius.circular(AppRadius.full),
-                          ),
-                          child: Text('Negotiable', style: AppTextStyles.caption),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 8),
                       Text(listing.title, style: AppTextStyles.h2),
                       const SizedBox(height: 4),
@@ -418,9 +296,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              listing.isSale
-                                  ? listing.locationLine
-                                  : 'High Tension Road, Kondapur, Hyderabad',
+                              listing.locationLine,
                               style: AppTextStyles.muted14,
                             ),
                           ),
@@ -433,12 +309,12 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           children: [
                             _stat(
                               'BHK',
-                              listing.meta.split(' ').first,
+                              listing.beds,
                             ),
                             const SizedBox(width: 8),
                             _stat('Baths', listing.baths),
                             const SizedBox(width: 8),
-                            _stat('Sq ft', listing.sqft),
+                            _stat('Area', listing.sqft),
                             const SizedBox(width: 8),
                             _stat('Furnishing', listing.furnishing),
                           ],
@@ -449,7 +325,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                       const SizedBox(height: 8),
                       _kv('Year built', listing.yearBuilt),
                       _kv('Parking', listing.parking),
-                      _kv('Possession', 'Ready to move'),
+                      _kv('Possession', listing.possession),
                       const SizedBox(height: 20),
                       Text('Description', style: AppTextStyles.h3),
                       const SizedBox(height: 8),
@@ -465,7 +341,9 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                       const SizedBox(height: 8),
                       Obx(() {
                         final expanded = details.showAllAmenities.value;
-                        final visibleAmenities = listing.amenities;
+                        final visibleAmenities = expanded
+                            ? listing.amenities
+                            : listing.amenities.take(6);
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -505,6 +383,19 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           ],
                         );
                       }),
+                      if (listing.videoUrls.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('Videos', style: AppTextStyles.h3),
+                        for (final (i, url) in listing.videoUrls.indexed) ...[
+                          const SizedBox(height: 8),
+                          AppButton(
+                            label: listing.videoUrls.length == 1 ? 'Watch the video' : 'Watch video ${i + 1}',
+                            icon: Icons.play_circle_outline,
+                            variant: AppButtonVariant.outline,
+                            onPressed: () => details.openVideo(url),
+                          ),
+                        ],
+                      ],
                       const SizedBox(height: 20),
                       Text('Location', style: AppTextStyles.h3),
                       const SizedBox(height: 8),
@@ -540,6 +431,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                           ),
                         ],
                       ),
+                      NearbyPlaces(key: ValueKey(listing.key), listing: listing),
                       const SizedBox(height: 20),
                       Container(
                         padding: const EdgeInsets.all(17),
@@ -563,7 +455,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                                   style: AppTextStyles.body14,
                                 ),
                                 Text(
-                                  listing.isVerified ? 'Verified agent' : 'Unverified agent',
+                                  listing.isVerified ? 'Ownership documents checked' : 'Not verified yet',
                                   style: AppTextStyles.caption.copyWith(
                                     color: listing.isVerified ? const Color(0xFF10B981) : AppColors.muted,
                                   ),
@@ -599,12 +491,9 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                     iconSize: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
-                    onPressed: () {
-                      final phone = (listing.telephone != null && listing.telephone!.isNotEmpty)
-                          ? listing.telephone!
-                          : '+91 98765 43210';
-                      details.makePhoneCall(phone, context);
-                    },
+                    enabled: listing.hasPhone,
+                    onPressed: () =>
+                        details.makePhoneCall(listing.telephone!, context),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -617,19 +506,19 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                     iconSize: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     height: 48,
-                    onPressed: () {
-                      final phone = (listing.telephone != null && listing.telephone!.isNotEmpty)
-                          ? listing.telephone!
-                          : '+91 98765 43210';
-                      details.openWhatsApp(phone, listing.title, context);
-                    },
+                    enabled: listing.hasPhone,
+                    onPressed: () => details.openWhatsApp(
+                      listing.telephone!,
+                      listing.title,
+                      context,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 5,
                   child: Obx(() {
-                    final scheduled = details.isVisitScheduled(listing.id);
+                    final scheduled = details.isVisitScheduled(listing);
                     return AppButton(
                       label: scheduled ? 'Requested' : 'Schedule',
                       icon: Icons.calendar_today_outlined,
@@ -640,6 +529,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                         color: AppColors.surface,
                       ),
                       height: 48,
+                      enabled: !scheduled,
                       onPressed: () =>
                           _openScheduleVisitSheet(context, details, listing),
                     );
@@ -681,7 +571,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
             ),
             const SizedBox(height: 4),
             Text(
-              value,
+              value.isEmpty ? '—' : value,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -702,7 +592,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
       child: Row(
         children: [
           Expanded(child: Text(k, style: AppTextStyles.muted14)),
-          Expanded(child: Text(v, style: AppTextStyles.medium14)),
+          Expanded(child: Text(v.isEmpty ? '—' : v, style: AppTextStyles.medium14)),
         ],
       ),
     );
@@ -796,7 +686,7 @@ class _PropertyMapPreviewState extends State<_PropertyMapPreview> {
                 ),
                 markers: {
                   Marker(
-                    markerId: MarkerId(widget.listing.id),
+                    markerId: MarkerId(widget.listing.key),
                     position: target,
                     infoWindow: InfoWindow(
                       title: widget.listing.title,

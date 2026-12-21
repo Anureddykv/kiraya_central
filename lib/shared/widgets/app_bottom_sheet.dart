@@ -29,7 +29,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
           return Obx(() {
             final isAndroid = profile.isAndroidPlatform;
             final budget = search.budgetRange.value;
-            final resultCount = search.results.length;
+            final resultCount = search.totalCount.value;
 
             return Column(
               children: [
@@ -68,7 +68,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final t in [AppStrings.rent, AppStrings.buy, 'Rent or buy'])
+                          for (final t in [AppStrings.rent, AppStrings.buy, PropertySearchController.rentOrBuy])
                             _filterChip(
                               label: t,
                               selected: search.listingTypeFilter.value == t,
@@ -85,7 +85,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         runSpacing: 8,
                         children: [
                           for (final t
-                              in search.propertyTypes)
+                              in search.propertyTypes.keys)
                             _filterChip(
                               label: t,
                               selected:
@@ -102,7 +102,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final b in ['1', '2', '3', '4+'])
+                          for (final b in PropertySearchController.roomBuckets.keys)
                             _filterChip(
                               label: b,
                               selected: search.selectedBhk.value == b,
@@ -112,21 +112,21 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      Text(
-                        'Budget: ₹${budget.start.round()}k – ₹${budget.end.round()}k/month',
-                        style: AppTextStyles.medium14,
-                      ),
-                      const SizedBox(height: 8),
-                      RangeSlider(
-                        values: budget,
-                        min: 5,
-                        max: 100,
-                        divisions: 19,
-                        activeColor: AppColors.ink,
-                        inactiveColor: AppColors.photoFallback,
-                        onChanged: search.setBudgetRange,
-                      ),
-                      const SizedBox(height: 16),
+                      if (search.hasBudget) ...[
+                        Text(search.budgetLabel, style: AppTextStyles.medium14),
+                        const SizedBox(height: 8),
+                        RangeSlider(
+                          values: budget,
+                          min: search.defaultBudget.start,
+                          max: search.defaultBudget.end,
+                          divisions: search.isBuy ? 49 : 19,
+                          activeColor: AppColors.ink,
+                          inactiveColor: AppColors.photoFallback,
+                          onChanged: search.previewBudgetRange,
+                          onChangeEnd: search.setBudgetRange,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Text('Furnishing', style: AppTextStyles.medium14),
                       const SizedBox(height: 10),
                       Wrap(
@@ -134,7 +134,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         runSpacing: 8,
                         children: [
                           for (final f
-                              in search.furnishingOptions)
+                              in search.furnishingOptions.keys)
                             _filterChip(
                               label: f,
                               selected: search.selectedFurnishing.value == f,
@@ -150,7 +150,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final b in ['1', '2', '3', '4+'])
+                          for (final b in PropertySearchController.roomBuckets.keys)
                             _filterChip(
                               label: b,
                               selected: search.selectedBathrooms.value == b,
@@ -169,7 +169,7 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                     border: Border(top: BorderSide(color: AppColors.border)),
                   ),
                   child: AppButton(
-                    label: 'Show $resultCount results',
+                    label: resultCount == 1 ? 'Show 1 result' : 'Show $resultCount results',
                     onPressed: () => Navigator.of(sheetContext).pop(),
                   ),
                 ),

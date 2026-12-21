@@ -17,15 +17,19 @@ class AccountSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: AppTextStyles.h3),
-        const SizedBox(height: 12),
+        if (title.isNotEmpty) ...[
+          Text(title, style: AppTextStyles.h3),
+          const SizedBox(height: 12),
+        ],
         Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < children.length; i++) ...[
                 children[i],

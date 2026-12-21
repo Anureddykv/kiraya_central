@@ -1,70 +1,73 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
+import 'package:kiraya_central/core/errors/error_handler.dart';
+import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/favorites/data/repositories/favorites_repository_impl.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
+/// The signed-in user's saved homes, kept on the server.
 class FavoritesController extends GetxController {
   FavoritesController({FavoritesRepositoryImpl? repository})
       : _repository = repository ?? FavoritesRepositoryImpl();
 
   final FavoritesRepositoryImpl _repository;
 
-  final savedIds = <String>{}.obs;
   final savedListings = <DemoListing>[].obs;
   final isLoading = false.obs;
+  final hasError = false.obs;
+
+  bool isSaved(DemoListing listing) =>
+      savedListings.any((l) => l.key == listing.key);
 
   @override
   void onInit() {
     super.onInit();
-    fetchFavorites();
+    if (!Get.isRegistered<AuthController>()) return;
+    final auth = Get.find<AuthController>();
+    ever(auth.isLoggedIn, (bool on) => on ? load() : _clear());
+    if (auth.isLoggedIn.value) load();
   }
 
-  Future<void> fetchFavorites() async {
+  /// Answers that arrive after signing out, or after a newer load, are dropped.
+  int _request = 0;
+  int _signOuts = 0;
+
+  void _clear() {
+    _request++;
+    _signOuts++;
+    isLoading.value = false;
+    savedListings.clear();
+  }
+
+  Future<void> load() async {
+    final request = ++_request;
     isLoading.value = true;
+    hasError.value = false;
     try {
-      final items = await _repository.getFavorites();
-      savedListings.assignAll(items);
-      savedIds.assignAll(items.map((e) => e.id));
-    } catch (e) {
-      debugPrint('[FAV CONTROLLER] Error fetching favorites: $e');
+      final saved = await _repository.getFavorites();
+      if (request == _request) savedListings.assignAll(saved);
+    } catch (_) {
+      if (request == _request) hasError.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _request) isLoading.value = false;
     }
   }
 
-  int get savedCount => savedIds.length;
-
-  bool isSaved(String id) => savedIds.contains(id);
-
-  Future<void> toggleSaved(dynamic listingOrId) async {
-    String id;
-    DemoListing? listing;
-
-    if (listingOrId is DemoListing) {
-      listing = listingOrId;
-      id = listing.id;
-    } else {
-      id = listingOrId.toString();
-      listing = savedListings.firstWhereOrNull((l) => l.id == id);
-    }
-
-    final type = listing != null ? (listing.isSale ? 'sell' : 'rent') : 'rent';
-    final willSave = !savedIds.contains(id);
-
-    if (willSave) {
-      savedIds.add(id);
-      if (listing != null && !savedListings.any((l) => l.id == id)) {
-        savedListings.add(listing);
-      }
-    } else {
-      savedIds.remove(id);
-      savedListings.removeWhere((l) => l.id == id);
-    }
-
+  /// Flips the heart at once and puts it back if the server refuses.
+  /// Returns what went wrong, or null.
+  Future<String?> toggleSaved(DemoListing listing) async {
+    final wasSaved = isSaved(listing);
+    final signOuts = _signOuts;
+    void apply(bool saved) => saved
+        ? savedListings.insert(0, listing)
+        : savedListings.removeWhere((l) => l.key == listing.key);
+    apply(!wasSaved);
     try {
-      await _repository.toggleFavorite(type, id, willSave);
+      await _repository.setSaved(listing, saved: !wasSaved);
+      return null;
     } catch (e) {
-      debugPrint('[FAV CONTROLLER] Error toggling favorite: $e');
+      if (signOuts == _signOuts && isSaved(listing) != wasSaved) apply(wasSaved);
+      return messageFor(e, fallback: 'Could not update your saved homes.');
     }
   }
 }

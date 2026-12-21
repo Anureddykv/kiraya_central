@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kiraya_central/app/router/route_guards.dart';
+import 'package:kiraya_central/app/router/route_paths.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class HorizontalListingCard extends StatelessWidget {
   const HorizontalListingCard({
@@ -42,7 +46,7 @@ class HorizontalListingCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: _HeartChip(listingId: listing.id),
+                    child: _HeartChip(listing: listing),
                   ),
                   Positioned(
                     left: 8,
@@ -67,7 +71,7 @@ class HorizontalListingCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  _Location(listing.locality),
+                  _Location(listing.locationLine),
                   const SizedBox(height: 6),
                   Text(
                     listing.priceLabel,
@@ -129,7 +133,7 @@ class VerticalListingCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: _HeartChip(listingId: listing.id),
+                    child: _HeartChip(listing: listing),
                   ),
                   Positioned(
                     left: 8,
@@ -178,12 +182,10 @@ class CompactListingRow extends StatelessWidget {
     super.key,
     required this.listing,
     required this.onTap,
-    this.filledHeart = false,
   });
 
   final DemoListing listing;
   final VoidCallback onTap;
-  final bool filledHeart;
 
   @override
   Widget build(BuildContext context) {
@@ -225,10 +227,7 @@ class CompactListingRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _HeartIconButton(
-                        listingId: listing.id,
-                        forceFilled: filledHeart,
-                      ),
+                      _HeartIconButton(listing: listing),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -258,17 +257,29 @@ class CompactListingRow extends StatelessWidget {
   }
 }
 
+/// The heart's tap, wherever it is drawn: saves for a member, asks a visitor to sign in.
+Future<void> toggleSavedHome(BuildContext context, DemoListing listing) async {
+  if (!isSignedIn) {
+    showTopNotification(context, 'Sign in to save homes');
+    context.push(RoutePaths.login);
+    return;
+  }
+  final problem = await findOrPutController(() => FavoritesController())
+      .toggleSaved(listing);
+  if (problem != null && context.mounted) showTopError(context, problem);
+}
+
 class _HeartChip extends StatelessWidget {
-  const _HeartChip({required this.listingId});
-  final String listingId;
+  const _HeartChip({required this.listing});
+  final DemoListing listing;
 
   @override
   Widget build(BuildContext context) {
     final favorites = findOrPutController(() => FavoritesController());
     return Obx(() {
-      final saved = favorites.isSaved(listingId);
+      final saved = favorites.isSaved(listing);
       return GestureDetector(
-        onTap: () => favorites.toggleSaved(listingId),
+        onTap: () => toggleSavedHome(context, listing),
         child: Container(
           width: 32,
           height: 32,
@@ -280,6 +291,7 @@ class _HeartChip extends StatelessWidget {
             saved ? Icons.favorite : Icons.favorite_border,
             size: 15,
             color: saved ? AppColors.badge : AppColors.ink,
+            semanticLabel: saved ? 'Remove from saved' : 'Save',
           ),
         ),
       );
@@ -288,26 +300,22 @@ class _HeartChip extends StatelessWidget {
 }
 
 class _HeartIconButton extends StatelessWidget {
-  const _HeartIconButton({
-    required this.listingId,
-    this.forceFilled = false,
-  });
+  const _HeartIconButton({required this.listing});
 
-  final String listingId;
-  final bool forceFilled;
+  final DemoListing listing;
 
   @override
   Widget build(BuildContext context) {
     final favorites = findOrPutController(() => FavoritesController());
     return Obx(() {
-      final isFavorite = favorites.isSaved(listingId);
-      final saved = forceFilled || isFavorite;
+      final saved = favorites.isSaved(listing);
       return GestureDetector(
-        onTap: () => favorites.toggleSaved(listingId),
+        onTap: () => toggleSavedHome(context, listing),
         child: Icon(
           saved ? Icons.favorite : Icons.favorite_border,
           size: 16,
           color: saved ? AppColors.badge : AppColors.ink,
+          semanticLabel: saved ? 'Remove from saved' : 'Save',
         ),
       );
     });
@@ -373,8 +381,14 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Text(title, style: AppTextStyles.title),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.title,
+            ),
+          ),
           if (onSeeAll != null)
             GestureDetector(
               onTap: onSeeAll,
