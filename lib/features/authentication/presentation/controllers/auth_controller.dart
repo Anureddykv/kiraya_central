@@ -3,19 +3,27 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:kiraya_central/core/constants/storage_keys.dart';
+import 'package:kiraya_central/core/errors/error_handler.dart';
+import 'package:kiraya_central/core/network/api_client.dart';
+import 'package:kiraya_central/core/storage/secure_storage_service.dart';
+import 'package:kiraya_central/features/authentication/data/models/user_model.dart';
 import 'package:kiraya_central/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:kiraya_central/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 
 class AuthController extends GetxController {
-  AuthController({AuthRepository? authRepository})
-      : _authRepository = authRepository ?? AuthRepositoryImpl();
+  AuthController({
+    AuthRepository? authRepository,
+    ApiClient? apiClient,
+    this._storage = const SecureStorageService(),
+  })  : _authRepository = authRepository ?? AuthRepositoryImpl(),
+        _api = apiClient ?? ApiClient.instance;
 
   final AuthRepository _authRepository;
+  final ApiClient _api;
+  final SecureStorageService _storage;
 
-  final phoneNumber = '98765 43210'.obs;
-  final otpCode = ''.obs;
-  final resendSeconds = 30.obs;
   final isLoading = false.obs;
   final isLoggedIn = false.obs;
   final errorMessage = RxnString();
@@ -23,32 +31,17 @@ class AuthController extends GetxController {
   final selectedRole = UserRole.tenantOrBuyer.obs;
   final firstName = ''.obs;
   final lastName = ''.obs;
-  final fullName = ''.obs;
   final email = ''.obs;
   final password = ''.obs;
-  final authToken = RxnString();
 
   final currentUser = Rxn<AppUser>();
 
-  Timer? _resendTimer;
-
-  bool get isOtpReady => otpCode.value.length == 6;
-
-  String get maskedPhone {
-    final digits = phoneNumber.value.replaceAll(RegExp(r'\D'), '');
-    final lastFour =
-        digits.length >= 4 ? digits.substring(digits.length - 4) : '3210';
-    return '+91 ·· ····· $lastFour';
-  }
-
-  void setPhoneNumber(String value) {
-    phoneNumber.value = value;
-    errorMessage.value = null;
-  }
-
-  void setOtpCode(String value) {
-    otpCode.value = value;
-    errorMessage.value = null;
+  @override
+  void onInit() {
+    super.onInit();
+    _api.onUnauthorized = () {
+      if (isLoggedIn.value) logout();
+    };
   }
 
   void setRole(UserRole role) {
@@ -57,21 +50,11 @@ class AuthController extends GetxController {
 
   void setFirstName(String value) {
     firstName.value = value;
-    fullName.value = '${firstName.value} ${lastName.value}'.trim();
     errorMessage.value = null;
   }
 
   void setLastName(String value) {
     lastName.value = value;
-    fullName.value = '${firstName.value} ${lastName.value}'.trim();
-    errorMessage.value = null;
-  }
-
-  void setFullName(String value) {
-    fullName.value = value;
-    final parts = value.trim().split(' ');
-    firstName.value = parts.first;
-    lastName.value = parts.length > 1 ? parts.sublist(1).join(' ') : '';
     errorMessage.value = null;
   }
 
@@ -85,223 +68,123 @@ class AuthController extends GetxController {
     errorMessage.value = null;
   }
 
+  /// Signs back in from the last visit. The saved session is used straight away
+  /// and renewed in the background, so opening the app never waits on the network
+  /// and works offline; a refused token signs out (see [onInit]).
+  Future<void> restoreSession() async {
+    final saved = await _storage.read(StorageKeys.session);
+    if (saved == null) return;
+    final session = AuthResponseModel.fromJson(saved);
+    if (session.token.isEmpty) return;
+    _use(session);
+    unawaited(
+      _authRepository.refreshToken().then<void>((fresh) async {
+        // Only the token changes: the profile may have filled in the phone by now.
+        if (currentUser.value?.id != session.user.id) return;
+        _api.setBearerToken(fresh.token);
+        await _storage.write(StorageKeys.session, fresh.toJson());
+      }).catchError((Object _) {}),
+    );
+  }
+
+  void _use(AuthResponseModel session) {
+    _api.setBearerToken(session.token);
+    currentUser.value = session.user.toEntity(role: selectedRole.value);
+    isLoggedIn.value = true;
+  }
+
+  Future<void> _start(AuthResponseModel session) async {
+    _use(session);
+    await _storage.write(StorageKeys.session, session.toJson());
+  }
+
+  Future<bool> _run(Future<void> Function() work, String fallback) async {
+    errorMessage.value = null;
+    isLoading.value = true;
+    try {
+      await work();
+      return true;
+    } catch (e) {
+      errorMessage.value = messageFor(e, fallback: fallback);
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   Future<bool> loginWithEmail({
     required String emailInput,
     required String passwordInput,
-  }) async {
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      final res = await _authRepository.loginWithEmail(
-        email: emailInput,
-        password: passwordInput,
-      );
-      authToken.value = res.token;
-      isLoggedIn.value = true;
-      currentUser.value = res.user.toEntity(role: selectedRole.value);
-      return true;
-    } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
-      return false;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<bool> sendForgotPassword(String emailInput) async {
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      await _authRepository.forgotPassword(email: emailInput.trim());
-      return true;
-    } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
-      return false;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<void> requestOtp() async {
-    otpCode.value = '';
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      await _authRepository.login(phoneNumber.value);
-    } catch (_) {
-    } finally {
-      isLoading.value = false;
-      otpCode.value = '';
-      startResendTimer();
-    }
-  }
-
-  void startResendTimer() {
-    _resendTimer?.cancel();
-    resendSeconds.value = 30;
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (resendSeconds.value <= 1) {
-        resendSeconds.value = 0;
-        timer.cancel();
-      } else {
-        resendSeconds.value -= 1;
-      }
-    });
-  }
-
-  void resendOtp() {
-    if (resendSeconds.value > 0) return;
-    requestOtp();
-  }
-
-  Future<bool> verifyOtp() async {
-    if (!isOtpReady) {
-      errorMessage.value = 'Enter the 6-digit verification code';
-      return false;
-    }
-    if (otpCode.value != '123456') {
-      errorMessage.value = 'Incorrect code. Try again.';
-      return false;
-    }
-
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      final user = await _authRepository.verifyOtp(phoneNumber.value, otpCode.value);
-      isLoggedIn.value = true;
-      final resolvedName =
-          fullName.value.trim().isEmpty ? user.name : fullName.value.trim();
-      final formattedPhone = phoneNumber.value.trim().isEmpty
-          ? user.phone
-          : '+91 ${phoneNumber.value.trim()}';
-      currentUser.value = user.copyWith(
-        name: resolvedName,
-        phone: formattedPhone,
-        email: email.value.trim().isEmpty ? user.email : email.value.trim(),
-        role: selectedRole.value,
-      );
-      _resendTimer?.cancel();
-      return true;
-    } catch (_) {
-      isLoggedIn.value = true;
-      final resolvedName =
-          fullName.value.trim().isEmpty ? 'Raju' : fullName.value.trim();
-      final formattedPhone = phoneNumber.value.trim().isEmpty
-          ? '+91 98765 43210'
-          : '+91 ${phoneNumber.value.trim()}';
-      currentUser.value = AppUser(
-        id: 'user-1',
-        name: resolvedName,
-        phone: formattedPhone,
-        email: email.value.trim().isEmpty ? null : email.value.trim(),
-        role: selectedRole.value,
-      );
-      _resendTimer?.cancel();
-      return true;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<bool> loginWithGoogle([String? idToken]) async {
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      String? token = idToken;
-      if (token == null) {
-        final serverClientId = AppConfig.googleServerClientId;
-        final googleSignIn = GoogleSignIn(
-          scopes: ['email', 'profile'],
-          serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+  }) =>
+      _run(() async {
+        await _start(
+          await _authRepository.loginWithEmail(
+            email: emailInput,
+            password: passwordInput,
+          ),
         );
-        final account = await googleSignIn.signIn();
-        if (account == null) {
-          return false;
-        }
-        final auth = await account.authentication;
-        token = auth.idToken;
-      }
+        password.value = '';
+      }, 'Sign-in failed. Please try again.');
 
-      if (token == null || token.isEmpty) {
-        errorMessage.value =
-            'Google ID token not returned. Please check Google Web Client ID.';
-        return false;
-      }
-
-      final res = await _authRepository.loginWithGoogle(token);
-      authToken.value = res.token;
-      isLoggedIn.value = true;
-      currentUser.value = res.user.toEntity(role: selectedRole.value);
-      return true;
-    } catch (e) {
-      debugPrint('[GOOGLE SIGN IN ERROR] $e');
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
-      return false;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  void signInWithGoogle() {
-    loginWithGoogle();
-  }
-
-  Future<bool> registerAccount() async {
-    errorMessage.value = null;
-    isLoading.value = true;
-    try {
-      final fName = firstName.value.trim().isNotEmpty
-          ? firstName.value.trim()
-          : (fullName.value.trim().isNotEmpty
-              ? fullName.value.trim().split(' ').first
-              : 'User');
-      final lName = lastName.value.trim().isNotEmpty
-          ? lastName.value.trim()
-          : (fullName.value.trim().contains(' ')
-              ? fullName.value.trim().split(' ').sublist(1).join(' ')
-              : '');
-
-      await _authRepository.register(
-        firstName: fName,
-        lastName: lName,
-        email: email.value.trim(),
-        password: password.value.trim().isNotEmpty
-            ? password.value.trim()
-            : 'Password123!',
+  Future<bool> sendForgotPassword(String emailInput) => _run(
+        () => _authRepository.forgotPassword(email: emailInput),
+        'Could not send the reset email. Please try again.',
       );
-      isLoggedIn.value = true;
-      currentUser.value = AppUser(
-        id: 'user-1049',
-        name: '$fName $lName'.trim(),
-        phone: phoneNumber.value,
-        email: email.value.trim(),
-        role: selectedRole.value,
-      );
-      return true;
-    } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
-      return false;
-    } finally {
-      isLoading.value = false;
-    }
-  }
 
-  Future<void> prepareSignUp() async {
-    await requestOtp();
+  /// Creates the account, then signs in with it: sign-up itself returns no token.
+  Future<bool> registerAccount() => _run(() async {
+        await _authRepository.register(
+          firstName: firstName.value,
+          lastName: lastName.value,
+          email: email.value,
+          password: password.value,
+        );
+        await _start(
+          await _authRepository.loginWithEmail(
+            email: email.value,
+            password: password.value,
+          ),
+        );
+        password.value = '';
+      }, 'Could not create the account. Please try again.');
+
+  GoogleSignIn get _google => GoogleSignIn(
+        scopes: ['email', 'profile'],
+        // Android finds its own by package name; iOS has to be told.
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? AppConfig.googleIosClientId
+            : null,
+        serverClientId: AppConfig.googleServerClientId,
+      );
+
+  /// False with no message when the user closes Google's account picker.
+  Future<bool> loginWithGoogle() async {
+    var cancelled = false;
+    final ok = await _run(() async {
+      final account = await _google.signIn();
+      if (account == null) {
+        cancelled = true;
+        return;
+      }
+      final idToken = (await account.authentication).idToken;
+      if (idToken == null) throw StateError('Google returned no ID token');
+      await _start(await _authRepository.loginWithGoogle(idToken));
+    }, 'Google sign-in failed. Please try again.');
+    return ok && !cancelled;
   }
 
   void logout() {
-    _resendTimer?.cancel();
     isLoggedIn.value = false;
-    authToken.value = null;
-    otpCode.value = '';
-    errorMessage.value = null;
     currentUser.value = null;
-  }
-
-  @override
-  void onClose() {
-    _resendTimer?.cancel();
-    super.onClose();
+    errorMessage.value = null;
+    password.value = '';
+    _api.setBearerToken(null);
+    unawaited(_storage.delete(StorageKeys.session));
+    // So the next Google sign-in asks which account to use.
+    unawaited(
+      _google.signOut().then<void>((_) {}).catchError((Object e) {
+        debugPrint('[AUTH] Google sign-out: ${e.runtimeType}');
+      }),
+    );
   }
 }

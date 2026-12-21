@@ -8,11 +8,13 @@ class ProfileHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.initial,
+    this.onEdit,
   });
 
   final String title;
   final String subtitle;
   final String initial;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,12 @@ class ProfileHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onEdit != null)
+            IconButton(
+              tooltip: 'Edit profile',
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.muted),
+            ),
         ],
       ),
     );

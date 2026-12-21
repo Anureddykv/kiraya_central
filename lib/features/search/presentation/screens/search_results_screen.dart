@@ -61,7 +61,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           final listings = search.results;
           final locality = search.selectedLocality.value;
           final total = search.totalCount.value;
-          final countLabel = total > 0 ? '$total homes' : '${listings.length} homes';
+          final countLabel = total == 1 ? '1 home' : '$total homes';
 
           return Column(
             children: [
@@ -88,9 +88,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                           border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Text(
-                          search.query.value.isNotEmpty
-                              ? search.query.value
-                              : (locality ?? 'Hyderabad'),
+                          locality ?? 'All areas',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body14,
@@ -128,11 +126,13 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     ),
                     if (locality != null) ...[
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: search.clearLocalityFilter,
-                        child: _filterChip(
-                          '$locality ×',
-                          isAndroid: isAndroid,
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: search.clearLocalityFilter,
+                          child: _filterChip(
+                            '$locality ×',
+                            isAndroid: isAndroid,
+                          ),
                         ),
                       ),
                     ],
@@ -168,6 +168,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                   ],
                 ),
               ),
+              if (search.notice.value != null && !search.isLoading.value)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Text(search.notice.value!, style: AppTextStyles.caption),
+                ),
               if (search.isOffline.value)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -246,6 +251,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: AppTextStyles.medium14.copyWith(
           color: isAndroid ? AppColors.ink : AppColors.surface,
         ),

@@ -35,7 +35,7 @@ class UserModel {
     return AppUser(
       id: id,
       name: name.isEmpty ? email.split('@').first : name,
-      phone: phone ?? '+91 98765 43210',
+      phone: phone ?? '',
       email: email,
       role: role,
     );
@@ -58,6 +58,8 @@ class AuthResponseModel {
       user: UserModel.fromJson(userData),
     );
   }
+
+  Map<String, dynamic> toJson() => {'token': token, 'user': user.toJson()};
 }
 
 class RegisterResponseModel {

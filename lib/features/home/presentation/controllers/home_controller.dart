@@ -8,28 +8,23 @@ class HomeController extends GetxController {
 
   final HomeRepositoryImpl _homeRepository;
 
-  static const categories = [
-    'All',
-    'Apartment',
-    'Villa',
-    'Penthouse',
-    'Plot',
-  ];
+  /// What the chip says -> the API's property type ('' is every type).
+  static const categoryCodes = {
+    'All': '',
+    'Apartment': 'residential_apartment',
+    'Villa': 'villa',
+    'Penthouse': 'penthouse',
+    'Plot': 'vacant_land',
+  };
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
   final selectedCity = 'Hyderabad'.obs;
-  final hasUnreadNotifications = true.obs;
   final isLoading = false.obs;
+  final hasError = false.obs;
 
-  // Caches for Rent and Buy modes
-  final _rentNewListings = <DemoListing>[].obs;
-  final _buyNewListings = <DemoListing>[].obs;
-  final _rentNearYouListings = <DemoListing>[].obs;
-  final _buyNearYouListings = <DemoListing>[].obs;
-
-  List<DemoListing> get fetchedNewList => isRent.value ? _rentNewListings : _buyNewListings;
-  List<DemoListing> get fetchedNearYouList => isRent.value ? _rentNearYouListings : _buyNearYouListings;
+  final newListings = <DemoListing>[].obs;
+  final nearYouListings = <DemoListing>[].obs;
 
   @override
   void onInit() {
@@ -37,82 +32,47 @@ class HomeController extends GetxController {
     loadHomeData();
   }
 
-  Future<void> loadHomeData({bool forceRefresh = false}) async {
-    final isSale = !isRent.value;
-    final city = selectedCity.value;
+  /// Taps come faster than answers: only the latest load is shown.
+  int _request = 0;
 
-    // If cache already exists for this mode and not forcing refresh, don't block UI
-    if (!forceRefresh) {
-      if (isRent.value && _rentNewListings.isNotEmpty) return;
-      if (!isRent.value && _buyNewListings.isNotEmpty) return;
-    }
-
+  Future<void> loadHomeData() async {
+    final request = ++_request;
     isLoading.value = true;
+    hasError.value = false;
     try {
-      final newItems = await _homeRepository.getNewListings(
-        isSale: isSale,
-        perPage: 5,
-      );
-      final nearItems = await _homeRepository.getNearYouListings(
-        cityOrLocality: city,
-        isSale: isSale,
-        perPage: 5,
-      );
-
-      if (isRent.value) {
-        _rentNewListings.assignAll(newItems);
-        _rentNearYouListings.assignAll(nearItems);
-      } else {
-        _buyNewListings.assignAll(newItems);
-        _buyNearYouListings.assignAll(nearItems);
-      }
+      final isSale = !isRent.value;
+      final (fresh, near) = await (
+        _homeRepository.getNewListings(
+          isSale: isSale,
+          propertyType: categoryCodes[selectedCategory.value],
+        ),
+        _homeRepository.getNearYouListings(
+          cityOrLocality: selectedCity.value,
+          isSale: isSale,
+        ),
+      ).wait;
+      if (request != _request) return;
+      newListings.assignAll(fresh);
+      nearYouListings.assignAll(near);
     } catch (_) {
+      if (request == _request) hasError.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _request) isLoading.value = false;
     }
-  }
-
-  List<DemoListing> get filteredListings {
-    final modeMatches = fetchedNewList;
-    final limitedList = modeMatches.take(5).toList();
-
-    if (selectedCategory.value == 'All') {
-      return limitedList;
-    }
-
-    final query = selectedCategory.value.toLowerCase();
-    return limitedList
-        .where(
-          (item) =>
-              item.title.toLowerCase().contains(query) ||
-              item.meta.toLowerCase().contains(query),
-        )
-        .toList();
-  }
-
-  List<DemoListing> get nearYouListings {
-    return fetchedNearYouList.take(5).toList();
   }
 
   void setRentMode(bool rent) {
-    if (isRent.value != rent) {
-      isRent.value = rent;
-      loadHomeData();
-    }
+    if (isRent.value == rent) return;
+    isRent.value = rent;
+    newListings.clear();
+    nearYouListings.clear();
+    loadHomeData();
   }
 
   void selectCategory(String category) {
+    if (selectedCategory.value == category) return;
     selectedCategory.value = category;
-  }
-
-  void setCity(String city) {
-    if (selectedCity.value != city) {
-      selectedCity.value = city;
-      loadHomeData(forceRefresh: true);
-    }
-  }
-
-  void markNotificationsRead() {
-    hasUnreadNotifications.value = false;
+    newListings.clear();
+    loadHomeData();
   }
 }

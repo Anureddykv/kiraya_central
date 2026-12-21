@@ -3,7 +3,24 @@ import 'package:flutter/foundation.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
 
 class ApiClient {
-  ApiClient({Dio? dio}) : _dio = dio ?? _createDio();
+  ApiClient({Dio? dio}) : _dio = dio ?? _createDio() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (e, handler) {
+          // Address and status only: bodies and headers carry passwords and tokens.
+          debugPrint(
+            '[API] ${e.requestOptions.method} ${e.requestOptions.uri.path} -> '
+            '${e.response?.statusCode ?? e.type.name}',
+          );
+          if (e.response?.statusCode == 401 &&
+              e.requestOptions.headers.containsKey('Authorization')) {
+            onUnauthorized?.call();
+          }
+          handler.next(e);
+        },
+      ),
+    );
+  }
 
   final Dio _dio;
   static ApiClient? _instance;
@@ -13,35 +30,25 @@ class ApiClient {
     return _instance!;
   }
 
+  @visibleForTesting
+  static set instance(ApiClient client) => _instance = client;
+
   static Dio _createDio() {
     final dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.instance.baseUrl,
         connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+        receiveTimeout: const Duration(seconds: 30),
+        // Dio picks the content type from the body: JSON for a map, multipart for a form.
+        headers: {'Accept': 'application/json'},
       ),
     );
 
-    if (kDebugMode) {
-      dio.interceptors.add(
-        LogInterceptor(
-          request: true,
-          requestHeader: true,
-          requestBody: true,
-          responseHeader: true,
-          responseBody: true,
-          error: true,
-          logPrint: (obj) => debugPrint('[API LOG] $obj'),
-        ),
-      );
-    }
-
     return dio;
   }
+
+  /// Called when the server refuses our token: it expired, or the password was changed.
+  void Function()? onUnauthorized;
 
   void setBearerToken(String? token) {
     if (token != null && token.isNotEmpty) {
@@ -50,6 +57,11 @@ class ApiClient {
       _dio.options.headers.remove('Authorization');
     }
   }
+
+  /// For the few things that fetch by themselves, such as `Image.network`.
+  Map<String, String> get authHeaders => {
+        'Authorization': ?_dio.options.headers['Authorization'] as String?,
+      };
 
   Future<Response<T>> get<T>(
     String path, {
@@ -68,12 +80,14 @@ class ApiClient {
     dynamic data,
     Map<String, dynamic>? queryParameters,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     return _dio.post<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
+      onSendProgress: onSendProgress,
     );
   }
 
@@ -81,13 +95,19 @@ class ApiClient {
     String path, {
     dynamic data,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     return _dio.put<T>(
       path,
       data: data,
       options: options,
+      onSendProgress: onSendProgress,
     );
   }
+
+  /// Saves the answer to a file, named by [savePath] once its type is known.
+  Future<void> download(String path, String Function(String? mime) savePath) =>
+      _dio.download(path, (Headers h) => savePath(h.value(Headers.contentTypeHeader)));
 
   Future<Response<T>> delete<T>(
     String path, {

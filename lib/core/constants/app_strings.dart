@@ -15,7 +15,6 @@ class AppStrings {
   static const String saveDraft = 'Save draft';
   static const String continueText = 'Continue';
   static const String skip = 'Skip';
-  static const String verify = 'Verify';
   static const String publish = 'Publish';
   static const String reset = 'Reset';
   static const String clear = 'Clear';
@@ -36,10 +35,8 @@ class AppStrings {
   static const String rent = 'Rent';
   static const String buy = 'Buy';
   static const String newListings = 'New listings';
-  static const String nearYou = 'Near you';
   static const String ourServices = 'Our services';
   static const String filters = 'Filters';
-  static const String settings = 'Settings';
   static const String myListings = 'My listings';
   static const String visitRequests = 'Visit requests';
   static const String helpAndContact = 'Help & contact';
@@ -62,12 +59,6 @@ class AppStrings {
   static const String email = 'Email';
   static const String emailOptional = ' (optional)';
   static const String emailHint = 'you@example.com';
-  static const String verifyYourNumber = 'Verify your number';
-  static const String weSentCodeTo = 'We sent a 6-digit code to ';
-  static const String hintUse = 'Hint: use ';
-  static const String toVerify = ' to verify';
-  static const String didNotReceiveIt = "Didn't receive it? ";
-  static const String resendCode = 'Resend code';
   static const String pleaseEnterFullName = 'Please enter your full name';
   static const String pleaseEnterValidPhone = 'Please enter a valid 10-digit phone number';
 
@@ -77,6 +68,8 @@ class AppStrings {
   static const String browseListings = 'Browse listings';
 
   // Services
+  static const String rentEstimate = 'Rent estimate';
+  static const String rentEstimateDesc = 'See what a home like yours rents for. One free estimate a day.';
   static const String propertyManagement = 'Property management';
   static const String propertyManagementDesc = 'Hand over the whole tenancy — finding the tenant, the paperwork, the rent, the repairs and the move-out.';
   static const String tenantFinding = 'Tenant finding';
@@ -98,9 +91,7 @@ class AppStrings {
   // Profile
   static const String notSignedIn = 'Not signed in';
   static const String signInPrompt = 'Sign in to access your listings and saved homes.';
-  static const String notifications = 'Notifications';
-  static const String language = 'Language';
-  static const String prototypePlatform = 'Prototype platform';
+  static const String managedProperties = 'Managed by Kiraya Central';
   static const String postNew = 'Post new';
 
   // Onboarding
