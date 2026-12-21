@@ -33,8 +33,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
+        child: Obx(
+          () => AbsorbPointer(
+            absorbing: auth.isLoading.value,
+            child: Column(
+              children: [
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -194,8 +197,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _RoleChip extends StatelessWidget {
