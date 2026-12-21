@@ -8,9 +8,11 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/constants/app_strings.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/core/utils/validators.dart';
+import 'package:kiraya_central/features/authentication/domain/entities/user.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class CreateAccountScreen extends StatefulWidget {
