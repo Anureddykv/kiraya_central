@@ -24,8 +24,6 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
       },
       child: Obx(() {
         final draft = controller.draft.value;
-        final furnishingList = controller.furnishingOptions;
-        final amenitiesList = controller.availableAmenities;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
