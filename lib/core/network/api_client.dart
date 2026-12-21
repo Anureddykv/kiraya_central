@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kiraya_central/app/config/app_config.dart';
@@ -41,6 +42,25 @@ class ApiClient {
         receiveTimeout: const Duration(seconds: 30),
         // Dio picks the content type from the body: JSON for a map, multipart for a form.
         headers: {'Accept': 'application/json'},
+      ),
+    );
+
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException e, ErrorInterceptorHandler handler) {
+          if (e.type == DioExceptionType.connectionError ||
+              e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.receiveTimeout ||
+              e.error is SocketException) {
+            final netError = DioException(
+              requestOptions: e.requestOptions,
+              error: 'No internet connection. Please check your network and try again.',
+              type: DioExceptionType.connectionError,
+            );
+            return handler.next(netError);
+          }
+          return handler.next(e);
+        },
       ),
     );
 
