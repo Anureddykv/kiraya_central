@@ -8,6 +8,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
 class ListingWizardScaffold extends StatelessWidget {
@@ -33,7 +34,10 @@ class ListingWizardScaffold extends StatelessWidget {
     final profile = findOrPutController(() => ProfileController());
     final listing = findOrPutController(() => PropertyListingController());
     return Obx(
-      () => PopScope(
+      () => AppLoadingOverlay(
+        isLoading: listing.isSubmitting.value,
+        message: listing.editing.value != null ? 'Saving changes...' : 'Publishing listing...',
+        child: PopScope(
         // Leaving the first step leaves the edit; later steps only go back one.
         // Nobody leaves while it is being sent: they would miss how it ended.
         canPop: !listing.isSubmitting.value && step > 1,
@@ -144,16 +148,13 @@ class ListingWizardScaffold extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: AbsorbPointer(
-                  absorbing: listing.isSubmitting.value,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                    children: [
-                      Text(title, style: AppTextStyles.h2),
-                      const SizedBox(height: 20),
-                      child,
-                    ],
-                  ),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  children: [
+                    Text(title, style: AppTextStyles.h2),
+                    const SizedBox(height: 20),
+                    child,
+                  ],
                 ),
               ),
               Container(

@@ -12,6 +12,7 @@ import 'package:kiraya_central/features/authentication/domain/entities/user.dart
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 
@@ -34,8 +35,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Obx(
-          () => AbsorbPointer(
-            absorbing: auth.isLoading.value,
+          () => AppLoadingOverlay(
+            isLoading: auth.isLoading.value,
+            message: 'Creating account...',
             child: Column(
               children: [
                 Expanded(

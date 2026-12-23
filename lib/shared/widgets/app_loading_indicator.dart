@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
+import 'package:kiraya_central/app/theme/app_text_styles.dart';
 
 class AppLoadingIndicator extends StatelessWidget {
   const AppLoadingIndicator({super.key, this.itemCount = 2});
@@ -155,6 +156,64 @@ class CompactListingRowSkeleton extends StatelessWidget {
         color: AppColors.photoFallback,
         borderRadius: BorderRadius.circular(radius),
       ),
+    );
+  }
+}
+
+class AppLoadingOverlay extends StatelessWidget {
+  const AppLoadingOverlay({
+    super.key,
+    required this.isLoading,
+    required this.child,
+    this.message = 'Please wait...',
+  });
+
+  final bool isLoading;
+  final Widget child;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AbsorbPointer(
+          absorbing: isLoading,
+          child: child,
+        ),
+        if (isLoading)
+          Container(
+            color: Colors.black26,
+            alignment: Alignment.center,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 16,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink)),
+                  const SizedBox(width: 14),
+                  Text(
+                    message,
+                    style: AppTextStyles.medium14.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
