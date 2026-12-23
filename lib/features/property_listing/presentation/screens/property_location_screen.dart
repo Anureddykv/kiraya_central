@@ -45,7 +45,7 @@ class PropertyLocationScreen extends StatelessWidget {
                   child: AppTextField(
                     key: ValueKey('city-$filled'),
                     label: 'City',
-                    hint: 'Hyderabad',
+                    hint: 'Enter city',
                     initialValue: draft.city,
                     onChanged: (v) => controller.edit((d) => d.copyWith(city: v)),
                   ),
@@ -55,7 +55,7 @@ class PropertyLocationScreen extends StatelessWidget {
                   child: AppTextField(
                     key: ValueKey('zip-$filled'),
                     label: 'PIN code',
-                    hint: '500084',
+                    hint: 'Enter pincode',
                     initialValue: draft.zip,
                     keyboardType: TextInputType.number,
                     onChanged: (v) => controller.edit((d) => d.copyWith(zip: v)),

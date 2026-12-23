@@ -99,7 +99,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             Expanded(
                               child: AppTextField(
                                 label: 'First Name',
-                                hint: 'Asha',
+                                hint: 'Enter first name',
                                 initialValue: auth.firstName.value,
                                 onChanged: auth.setFirstName,
                               ),
@@ -108,7 +108,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             Expanded(
                               child: AppTextField(
                                 label: 'Last Name',
-                                hint: 'Rao',
+                                hint: 'Enter last name',
                                 initialValue: auth.lastName.value,
                                 onChanged: auth.setLastName,
                               ),
