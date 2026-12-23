@@ -100,6 +100,64 @@ class UserProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               AccountSettingsSection(
+                title: 'Settings',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      children: [
+                        Text('Notifications', style: AppTextStyles.body14),
+                        const Spacer(),
+                        Obx(
+                          () => Switch(
+                            value: profile.notificationsEnabled.value,
+                            onChanged: profile.toggleNotifications,
+                            activeThumbColor: AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        Text('Language', style: AppTextStyles.body14),
+                        const Spacer(),
+                        Text(profile.language.value, style: AppTextStyles.muted14),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      children: [
+                        Text('Prototype platform', style: AppTextStyles.body14),
+                        const Spacer(),
+                        ToggleButtons(
+                          isSelected: [profile.isIosPlatform, profile.isAndroidPlatform],
+                          onPressed: (index) {
+                            profile.setPrototypePlatform(index == 0 ? 'ios' : 'android');
+                          },
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          selectedColor: AppColors.surface,
+                          fillColor: AppColors.ink,
+                          color: AppColors.ink,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 32),
+                          children: const [
+                            Text('IOS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            Text('ANDROID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              AccountSettingsSection(
                 title: '',
                 children: [
                   ProfileMenuItem(

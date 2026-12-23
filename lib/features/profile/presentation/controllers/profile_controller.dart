@@ -16,6 +16,8 @@ class ProfileController extends GetxController {
       defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
   final prototypePlatform = detectDefaultPlatform().obs;
+  final notificationsEnabled = true.obs;
+  final language = 'English'.obs;
 
   bool get isAndroidPlatform => prototypePlatform.value == 'android';
   bool get isIosPlatform => prototypePlatform.value == 'ios';
@@ -34,6 +36,18 @@ class ProfileController extends GetxController {
     final auth = Get.find<AuthController>();
     ever(auth.isLoggedIn, (bool on) => on ? load() : _clear());
     if (auth.isLoggedIn.value) load();
+  }
+
+  void toggleNotifications(bool value) {
+    notificationsEnabled.value = value;
+  }
+
+  void setLanguage(String value) {
+    language.value = value;
+  }
+
+  void setPrototypePlatform(String platform) {
+    prototypePlatform.value = platform;
   }
 
   /// Answers that arrive after signing out, or after a newer load, are dropped.
