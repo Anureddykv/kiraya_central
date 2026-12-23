@@ -1,101 +1,71 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
-import 'package:kiraya_central/core/utils/validators.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/property_details/data/repositories/visit_repository_impl.dart';
-import 'package:kiraya_central/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 
-/// Asks for a day, a part of the day and how to reach the visitor, then sends
-/// it to the owner. Closes with `true` once sent.
 class ScheduleVisitSheet extends StatefulWidget {
-  const ScheduleVisitSheet({super.key, required this.listing, required this.details});
+  const ScheduleVisitSheet({super.key, required this.listing});
 
   final DemoListing listing;
-  final PropertyDetailsController details;
 
   @override
   State<ScheduleVisitSheet> createState() => _ScheduleVisitSheetState();
 }
 
 class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  final _dates = PropertyDetailsController.visitDates();
-  final _user = Get.isRegistered<AuthController>()
-      ? Get.find<AuthController>().currentUser.value
-      : null;
-  late final _name = TextEditingController(text: _user?.name);
-  late final _phone = TextEditingController(text: _user?.phone);
-
-  DateTime? _date;
-  String? _slot;
-  String? _error;
+  String _date = '';
+  String _slot = '';
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
   bool _sending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
+    final user = auth?.currentUser.value;
+    if (user != null) {
+      if (user.name.isNotEmpty) _name.text = user.name;
+      if (user.phone.isNotEmpty) _phone.text = user.phone;
+      if (user.email != null && user.email!.isNotEmpty) _email.text = user.email!;
+    }
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final problem = _name.text.trim().length < 2
-        ? 'Please enter your name'
-        : !Validators.isValidPhone(_phone.text)
-            ? 'Please enter a phone number with at least 10 digits'
-            : null;
-    setState(() => _error = problem);
-    if (problem != null) return;
-    setState(() => _sending = true);
-    final failed = await widget.details.requestVisit(
-      widget.listing,
-      name: _name.text,
-      phone: _phone.text,
-      date: _date!,
-      slot: _slot!,
-      email: _user?.email,
-    );
-    if (!mounted) return;
-    if (failed == null) {
-      Navigator.of(context).pop(true);
-    } else {
-      setState(() {
-        _sending = false;
-        _error = failed;
-      });
-    }
-  }
-
-  Widget _choice(String label, bool selected, VoidCallback onTap) => ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
-        selectedColor: AppColors.ink,
-        backgroundColor: AppColors.surface,
-        labelStyle: AppTextStyles.medium14
-            .copyWith(color: selected ? AppColors.surface : AppColors.ink),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          side: BorderSide(color: selected ? AppColors.ink : AppColors.border),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
-    final ready = _date != null && _slot != null;
+    final now = DateTime.now();
+    final dates = List.generate(14, (i) {
+      final d = now.add(Duration(days: i));
+      return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    });
+
+    final ready = _date.isNotEmpty &&
+        _slot.isNotEmpty &&
+        _name.text.trim().length >= 2 &&
+        _phone.text.trim().replaceAll(RegExp(r'\D'), '').length >= 10;
+
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           16,
-          16,
+          20,
           16,
           20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -105,10 +75,10 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Schedule a visit', style: AppTextStyles.h2)),
+                Text('Schedule a visit', style: AppTextStyles.h2),
+                const Spacer(),
                 IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => Navigator.of(context).pop(false),
                   icon: const Icon(Icons.close, size: 20, color: AppColors.muted),
                 ),
               ],
@@ -120,13 +90,26 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                spacing: 8,
                 children: [
-                  for (final d in _dates)
-                    _choice(
-                      '${_days[d.weekday - 1]} ${d.day}',
-                      _date == d,
-                      () => setState(() => _date = d),
+                  for (final d in dates)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(_formatDateLabel(d)),
+                        selected: _date == d,
+                        onSelected: (_) => setState(() => _date = d),
+                        selectedColor: AppColors.ink,
+                        labelStyle: AppTextStyles.medium14.copyWith(
+                          color: _date == d ? AppColors.surface : AppColors.ink,
+                        ),
+                        backgroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          side: BorderSide(
+                            color: _date == d ? AppColors.ink : AppColors.border,
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -147,13 +130,15 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            AppTextField(label: 'Your name', hint: 'Full name', controller: _name),
+            AppTextField(label: 'Your name', hint: 'Enter full name', controller: _name),
             const SizedBox(height: 12),
             AppTextField(
               label: 'Phone',
-              hint: '10-digit mobile',
+              hint: 'Enter 10-digit mobile number',
               controller: _phone,
               keyboardType: TextInputType.phone,
+              maxLength: 10,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -168,11 +153,67 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                   ? 'Sending…'
                   : ready
                       ? 'Request visit'
-                      : 'Select date and time',
+                      : 'Complete details above',
               enabled: ready && !_sending,
-              onPressed: _send,
+              onPressed: () async {
+                setState(() {
+                  _sending = true;
+                  _error = null;
+                });
+                try {
+                  await VisitRepositoryImpl().requestVisit(
+                    widget.listing,
+                    name: _name.text.trim(),
+                    phone: _phone.text.trim(),
+                    date: _date,
+                    slot: _slot,
+                    email: _email.text.trim().isNotEmpty ? _email.text.trim() : null,
+                  );
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop(true);
+                } catch (e) {
+                  setState(() {
+                    _error = e.toString().replaceAll('Exception: ', '');
+                    _sending = false;
+                  });
+                }
+              },
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDateLabel(String yyyymmdd) {
+    try {
+      final parts = yyyymmdd.split('-');
+      final dt = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+      final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return '${days[dt.weekday - 1]} ${dt.day} ${months[dt.month - 1]}';
+    } catch (_) {
+      return yyyymmdd;
+    }
+  }
+
+  Widget _choice(String label, bool selected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.ink : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: selected ? AppColors.ink : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.medium14.copyWith(
+            color: selected ? AppColors.surface : AppColors.ink,
+          ),
         ),
       ),
     );
