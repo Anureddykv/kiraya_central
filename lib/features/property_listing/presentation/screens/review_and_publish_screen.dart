@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -109,10 +110,12 @@ class ReviewAndPublishScreen extends StatelessWidget {
             const SizedBox(height: 12),
             AppTextField(
               label: 'Phone',
-              hint: '10-digit mobile',
+              hint: '10-digit mobile number',
               key: ValueKey('phone-${controller.filledIn.value}'),
               initialValue: draft.contactPhone,
               keyboardType: TextInputType.phone,
+              maxLength: 10,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: (v) =>
                   controller.edit((d) => d.copyWith(contactPhone: v)),
             ),

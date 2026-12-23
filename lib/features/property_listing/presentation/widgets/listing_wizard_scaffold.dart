@@ -144,13 +144,16 @@ class ListingWizardScaffold extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                  children: [
-                    Text(title, style: AppTextStyles.h2),
-                    const SizedBox(height: 20),
-                    child,
-                  ],
+                child: AbsorbPointer(
+                  absorbing: listing.isSubmitting.value,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                    children: [
+                      Text(title, style: AppTextStyles.h2),
+                      const SizedBox(height: 20),
+                      child,
+                    ],
+                  ),
                 ),
               ),
               Container(

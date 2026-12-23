@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
@@ -19,6 +20,8 @@ class AppTextField extends StatefulWidget {
     this.obscureText = false,
     this.maxLines = 1,
     this.keyboardType,
+    this.maxLength,
+    this.inputFormatters,
   });
 
   final TextEditingController? controller;
@@ -35,6 +38,8 @@ class AppTextField extends StatefulWidget {
   final bool obscureText;
   final int maxLines;
   final TextInputType? keyboardType;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -77,6 +82,8 @@ class _AppTextFieldState extends State<AppTextField> {
           onChanged: widget.onChanged,
           maxLines: widget.maxLines,
           keyboardType: widget.keyboardType,
+          maxLength: widget.maxLength,
+          inputFormatters: widget.inputFormatters,
           style: AppTextStyles.body14,
           decoration: InputDecoration(
             hintText: widget.hint,

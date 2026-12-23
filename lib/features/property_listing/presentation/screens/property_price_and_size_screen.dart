@@ -30,7 +30,7 @@ class PropertyPriceAndSizeScreen extends StatelessWidget {
             AppTextField(
               key: ValueKey('price-$filled'),
               label: draft.isRent ? 'Monthly rent (₹)' : 'Expected price (₹)',
-              hint: draft.isRent ? '30000' : '7500000',
+              hint: draft.isRent ? 'e.g. 25000' : 'e.g. 7500000',
               initialValue: draft.price,
               keyboardType: TextInputType.number,
               onChanged: (v) => controller.edit((d) => d.copyWith(price: v)),
@@ -43,7 +43,7 @@ class PropertyPriceAndSizeScreen extends StatelessWidget {
                   child: AppTextField(
                     key: ValueKey('area-$filled'),
                     label: 'Area',
-                    hint: '1500',
+                    hint: 'e.g. 1200',
                     initialValue: draft.area,
                     keyboardType: TextInputType.number,
                     onChanged: (v) => controller.edit((d) => d.copyWith(area: v)),
@@ -69,7 +69,7 @@ class PropertyPriceAndSizeScreen extends StatelessWidget {
                   child: AppTextField(
                     key: ValueKey('year-$filled'),
                     label: 'Year built',
-                    hint: '2020',
+                    hint: 'e.g. 2022',
                     initialValue: draft.yearBuilt,
                     keyboardType: TextInputType.number,
                     onChanged: (v) =>
