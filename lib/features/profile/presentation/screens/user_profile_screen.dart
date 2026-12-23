@@ -119,7 +119,7 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
+                 // const Divider(height: 1, color: AppColors.border),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     child: Row(
@@ -130,9 +130,9 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
+                 // const Divider(height: 1, color: AppColors.border),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
                     child: Row(
                       children: [
                         Text('Prototype platform', style: AppTextStyles.body14),
