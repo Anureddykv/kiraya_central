@@ -57,7 +57,7 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => ScheduleVisitSheet(listing: listing, details: details),
+      builder: (_) => ScheduleVisitSheet(listing: listing),
     );
     if (sent == true && context.mounted) {
       showTopNotification(context, 'Visit requested. The owner will contact you.');

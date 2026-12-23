@@ -38,170 +38,171 @@ class ListingWizardScaffold extends StatelessWidget {
         isLoading: listing.isSubmitting.value,
         message: listing.editing.value != null ? 'Saving changes...' : 'Publishing listing...',
         child: PopScope(
-        // Leaving the first step leaves the edit; later steps only go back one.
-        // Nobody leaves while it is being sent: they would miss how it ended.
-        canPop: !listing.isSubmitting.value && step > 1,
-        onPopInvokedWithResult: (popped, _) async {
-          if (popped || step > 1 || listing.isSubmitting.value) return;
-          final leave =
-              listing.editing.value == null ||
-              !listing.hasChanges ||
-              await _confirmDiscard(context);
-          if (!leave || !context.mounted) return;
-          listing.stopEditing();
-          context.pop();
-        },
-        child: Scaffold(
-          backgroundColor: AppColors.background,
-          body: Column(
-            children: [
-              Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(bottom: BorderSide(color: AppColors.border)),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 12, 10),
-                    child: Row(
-                      children: [
-                        Obx(() {
-                          final isAndroid = profile.isAndroidPlatform;
-                          final icon = step == 1
-                              ? Icons.close
-                              : (isAndroid
-                                    ? Icons.arrow_back
-                                    : Icons.chevron_left);
-                          return IconButton(
-                            onPressed: () {
-                              listing.validationError.value = null;
-                              Navigator.of(context).maybePop();
-                            },
-                            icon: Icon(icon, color: AppColors.ink),
-                          );
-                        }),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Row(
-                                children: List.generate(6, (i) {
-                                  return Expanded(
-                                    child: Container(
-                                      height: 4,
-                                      margin: EdgeInsets.only(
-                                        right: i == 5 ? 0 : 4,
+          // Leaving the first step leaves the edit; later steps only go back one.
+          // Nobody leaves while it is being sent: they would miss how it ended.
+          canPop: !listing.isSubmitting.value && step > 1,
+          onPopInvokedWithResult: (popped, _) async {
+            if (popped || step > 1 || listing.isSubmitting.value) return;
+            final leave =
+                listing.editing.value == null ||
+                !listing.hasChanges ||
+                await _confirmDiscard(context);
+            if (!leave || !context.mounted) return;
+            listing.stopEditing();
+            context.pop();
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            body: Column(
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 12, 10),
+                      child: Row(
+                        children: [
+                          Obx(() {
+                            final isAndroid = profile.isAndroidPlatform;
+                            final icon = step == 1
+                                ? Icons.close
+                                : (isAndroid
+                                      ? Icons.arrow_back
+                                      : Icons.chevron_left);
+                            return IconButton(
+                              onPressed: () {
+                                listing.validationError.value = null;
+                                Navigator.of(context).maybePop();
+                              },
+                              icon: Icon(icon, color: AppColors.ink),
+                            );
+                          }),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: List.generate(6, (i) {
+                                    return Expanded(
+                                      child: Container(
+                                        height: 4,
+                                        margin: EdgeInsets.only(
+                                          right: i == 5 ? 0 : 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: i < step
+                                              ? AppColors.ink
+                                              : AppColors.border,
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: i < step
-                                            ? AppColors.ink
-                                            : AppColors.border,
-                                        borderRadius: BorderRadius.circular(99),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
-                              const SizedBox(height: 6),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Step $step of 6 · $stepLabel',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.caption,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Obx(
-                          () => listing.editing.value != null
-                              ? TextButton(
-                                  onPressed: listing.isSubmitting.value
-                                      ? null
-                                      : () => saveEdits(context),
-                                  child: Text(
-                                    'Save',
-                                    style: AppTextStyles.medium14,
-                                  ),
-                                )
-                              : TextButton(
-                                  onPressed: () async {
-                                    final saved = await listing.saveDraft();
-                                    if (!context.mounted) return;
-                                    showTopNotification(
-                                      context,
-                                      saved ? 'Draft saved on this phone' : 'This phone could not save the draft',
-                                      isError: !saved,
                                     );
-                                  },
+                                  }),
+                                ),
+                                const SizedBox(height: 6),
+                                Align(
+                                  alignment: Alignment.centerLeft,
                                   child: Text(
-                                    'Save draft',
-                                    style: AppTextStyles.muted14,
+                                    'Step $step of 6 · $stepLabel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption,
                                   ),
                                 ),
-                        ),
-                      ],
+                              ],
+                            ),
+                          ),
+                          Obx(
+                            () => listing.editing.value != null
+                                ? TextButton(
+                                    onPressed: listing.isSubmitting.value
+                                        ? null
+                                        : () => saveEdits(context),
+                                    child: Text(
+                                      'Save',
+                                      style: AppTextStyles.medium14,
+                                    ),
+                                  )
+                                : TextButton(
+                                    onPressed: () async {
+                                      final saved = await listing.saveDraft();
+                                      if (!context.mounted) return;
+                                      showTopNotification(
+                                        context,
+                                        saved ? 'Draft saved on this phone' : 'This phone could not save the draft',
+                                        isError: !saved,
+                                      );
+                                    },
+                                    child: Text(
+                                      'Save draft',
+                                      style: AppTextStyles.muted14,
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                  children: [
-                    Text(title, style: AppTextStyles.h2),
-                    const SizedBox(height: 20),
-                    child,
-                  ],
-                ),
-              ),
-              Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.border)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Obx(() {
-                      final problem = listing.validationError.value;
-                      final busy = listing.isSubmitting.value;
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (problem != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Text(
-                                problem,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.error,
-                                ),
-                              ),
-                            ),
-                          AppButton(
-                            label: !busy
-                                ? continueLabel
-                                : listing.editing.value != null
-                                ? 'Saving…'
-                                : 'Publishing…',
-                            enabled: !busy,
-                            onPressed: () {
-                              FocusScope.of(context).unfocus();
-                              onContinue();
-                            },
-                          ),
-                        ],
-                      );
-                    }),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                    children: [
+                      Text(title, style: AppTextStyles.h2),
+                      const SizedBox(height: 20),
+                      child,
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(top: BorderSide(color: AppColors.border)),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      child: Obx(() {
+                        final problem = listing.validationError.value;
+                        final busy = listing.isSubmitting.value;
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (problem != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Text(
+                                  problem,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                            AppButton(
+                              label: !busy
+                                  ? continueLabel
+                                  : listing.editing.value != null
+                                  ? 'Saving…'
+                                  : 'Publishing…',
+                              enabled: !busy,
+                              onPressed: () {
+                                FocusScope.of(context).unfocus();
+                                onContinue();
+                              },
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
