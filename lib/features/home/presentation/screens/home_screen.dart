@@ -274,7 +274,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               SectionHeader(
-                title: 'Homes in ${controller.selectedCity.value}',
+                title: 'Near you',
                 onSeeAll: () => _seeAll(
                   context,
                   controller,
