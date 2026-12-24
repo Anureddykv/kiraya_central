@@ -260,7 +260,13 @@ class _PropertyMapScreenState extends State<PropertyMapScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                     child: Text(
-                      '$pinnedCount of $countLabel',
+                      () {
+                        final countTotal = total > 0 ? total : listings.length;
+                        final missingCount = countTotal - pinnedCount;
+                        return missingCount > 0
+                            ? '$pinnedCount of $countTotal homes · $missingCount without a pin'
+                            : '$pinnedCount of $countTotal homes';
+                      }(),
                       style: AppTextStyles.caption.copyWith(color: AppColors.surface, fontWeight: FontWeight.w600),
                     ),
                   ),
