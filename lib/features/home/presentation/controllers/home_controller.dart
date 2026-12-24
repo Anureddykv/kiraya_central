@@ -23,7 +23,7 @@ class HomeController extends GetxController {
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
-  final selectedCity = ''.obs; // Dynamically loaded from API options
+  final selectedCity = 'Hyderabad'.obs;
   final isLoading = false.obs;
   final hasError = false.obs;
 
@@ -44,12 +44,8 @@ class HomeController extends GetxController {
         if (cities.isNotEmpty && selectedCity.value.isEmpty) {
           selectedCity.value = cities.first;
         }
-      } else if (selectedCity.value.isEmpty) {
-        selectedCity.value = 'Hyderabad';
       }
-    } catch (_) {
-      if (selectedCity.value.isEmpty) selectedCity.value = 'Hyderabad';
-    }
+    } catch (_) {}
     loadHomeData();
   }
 
@@ -63,17 +59,22 @@ class HomeController extends GetxController {
     try {
       final isSale = !isRent.value;
       final cityToUse = selectedCity.value.isNotEmpty ? selectedCity.value : 'Hyderabad';
+
+      final typeCode = categoryCodes[selectedCategory.value];
+      final propertyTypeParam = (typeCode == null || typeCode.isEmpty) ? null : typeCode;
+
       final (fresh, near) = await (
         _homeRepository.getNewListings(
           isSale: isSale,
-          propertyType: categoryCodes[selectedCategory.value],
+          propertyType: propertyTypeParam,
         ),
         _homeRepository.getNearYouListings(
           cityOrLocality: cityToUse,
           isSale: isSale,
-          propertyType: categoryCodes[selectedCategory.value],
+          propertyType: propertyTypeParam,
         ),
       ).wait;
+
       if (request != _request) return;
       newListings.assignAll(fresh);
       nearYouListings.assignAll(near);
@@ -96,6 +97,7 @@ class HomeController extends GetxController {
     if (selectedCategory.value == category) return;
     selectedCategory.value = category;
     newListings.clear();
+    nearYouListings.clear();
     loadHomeData();
   }
 
