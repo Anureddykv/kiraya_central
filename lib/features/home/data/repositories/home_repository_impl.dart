@@ -16,6 +16,7 @@ class HomeRepositoryImpl {
         type: isSale ? 'sell' : 'rent',
         perPage: perPage,
         propertyType: propertyType,
+        sort: 'newest',
       );
 
   Future<List<DemoListing>> getNearYouListings({
@@ -29,5 +30,6 @@ class HomeRepositoryImpl {
         perPage: perPage,
         near: cityOrLocality,
         propertyType: propertyType,
+        sort: 'newest',
       );
 }
