@@ -273,22 +273,45 @@ class PropertyMapScreen extends StatelessWidget {
         onTap: () {
           selectedListing.value = listing;
         },
-        child: Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          child: Container(
-            width: isSelected ? 20 : 16,
-            height: isSelected ? 20 : 16,
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.ink : const Color(0xFFC8102E),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.5),
-              boxShadow: const [
-                BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
-              ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.surface : AppColors.ink,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+                border: Border.all(
+                  color: isSelected ? AppColors.ink : Colors.transparent,
+                  width: 1.5,
+                ),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x44000000), blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: Text(
+                listing.priceLabel,
+                style: AppTextStyles.caption.copyWith(
+                  color: isSelected ? AppColors.ink : AppColors.surface,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: 2),
+            Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: const Color(0xFFC8102E),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 2)),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
