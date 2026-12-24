@@ -37,7 +37,7 @@
         <!-- Google Maps API Key -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyD8QhA_Z-KffiE20uSLn3ySjmDqIKweM5I" />
+            android:value="AIzaSyAEUsEnbDqd3m925MlP8gtZc9GYlgZxaIU" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
