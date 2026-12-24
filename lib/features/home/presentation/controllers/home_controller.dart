@@ -1,25 +1,23 @@
 import 'package:get/get.dart';
 import 'package:kiraya_central/features/home/data/repositories/home_repository_impl.dart';
+import 'package:kiraya_central/features/search/data/repositories/search_repository_impl.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 
 class HomeController extends GetxController {
-  HomeController({HomeRepositoryImpl? homeRepository})
-      : _homeRepository = homeRepository ?? HomeRepositoryImpl();
+  HomeController({
+    HomeRepositoryImpl? homeRepository,
+    SearchRepositoryImpl? searchRepository,
+  })  : _homeRepository = homeRepository ?? HomeRepositoryImpl(),
+        _searchRepository = searchRepository ?? SearchRepositoryImpl();
 
   final HomeRepositoryImpl _homeRepository;
+  final SearchRepositoryImpl _searchRepository;
 
-  /// What the chip says -> the API's property type ('' is every type).
-  static const categoryCodes = {
-    'All': '',
-    'Apartment': 'residential_apartment',
-    'Villa': 'villa',
-    'Penthouse': 'penthouse',
-    'Plot': 'vacant_land',
-  };
+  final categoryCodes = <String, String>{'All': ''}.obs;
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
-  final selectedCity = 'Hyderabad'.obs;
+  final selectedCity = ''.obs; // Dynamically loaded from API options
   final isLoading = false.obs;
   final hasError = false.obs;
 
@@ -29,6 +27,32 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    loadMetadataAndHomeData();
+  }
+
+  Future<void> loadMetadataAndHomeData() async {
+    try {
+      final opts = await _searchRepository.getOptions();
+      if (opts['cities'] is List && (opts['cities'] as List).isNotEmpty) {
+        final cities = (opts['cities'] as List).map((e) => e.toString()).toList();
+        if (cities.isNotEmpty && selectedCity.value.isEmpty) {
+          selectedCity.value = cities.first;
+        }
+      } else if (selectedCity.value.isEmpty) {
+        selectedCity.value = 'Hyderabad';
+      }
+
+      if (opts['propertyTypes'] is List) {
+        final map = <String, String>{'All': ''};
+        for (final pt in opts['propertyTypes'] as List) {
+          final name = pt.toString();
+          map[name] = name.toLowerCase().replaceAll(' ', '_');
+        }
+        categoryCodes.assignAll(map);
+      }
+    } catch (_) {
+      if (selectedCity.value.isEmpty) selectedCity.value = 'Hyderabad';
+    }
     loadHomeData();
   }
 
@@ -41,13 +65,14 @@ class HomeController extends GetxController {
     hasError.value = false;
     try {
       final isSale = !isRent.value;
+      final cityToUse = selectedCity.value.isNotEmpty ? selectedCity.value : 'Hyderabad';
       final (fresh, near) = await (
         _homeRepository.getNewListings(
           isSale: isSale,
           propertyType: categoryCodes[selectedCategory.value],
         ),
         _homeRepository.getNearYouListings(
-          cityOrLocality: selectedCity.value,
+          cityOrLocality: cityToUse,
           isSale: isSale,
         ),
       ).wait;
@@ -73,6 +98,13 @@ class HomeController extends GetxController {
     if (selectedCategory.value == category) return;
     selectedCategory.value = category;
     newListings.clear();
+    loadHomeData();
+  }
+
+  void selectCity(String city) {
+    if (selectedCity.value == city) return;
+    selectedCity.value = city;
+    nearYouListings.clear();
     loadHomeData();
   }
 }
