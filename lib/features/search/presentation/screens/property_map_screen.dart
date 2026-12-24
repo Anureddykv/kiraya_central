@@ -274,18 +274,18 @@ class PropertyMapScreen extends StatelessWidget {
           selectedListing.value = listing;
         },
         child: Container(
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 32,
           alignment: Alignment.center,
           child: Container(
-            width: isSelected ? 18 : 14,
-            height: isSelected ? 18 : 14,
+            width: isSelected ? 20 : 16,
+            height: isSelected ? 20 : 16,
             decoration: BoxDecoration(
               color: isSelected ? AppColors.ink : const Color(0xFFC8102E),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(color: Colors.white, width: 2.5),
               boxShadow: const [
-                BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 2)),
+                BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
               ],
             ),
           ),
