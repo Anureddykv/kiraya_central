@@ -432,7 +432,13 @@ class HomeScreen extends StatelessWidget {
   Widget _service(BuildContext context, IconData icon, String label) {
     return Expanded(
       child: GestureDetector(
-        onTap: () => context.push(RoutePaths.services),
+        onTap: () {
+          if (label == AppStrings.propertyManagement) {
+            context.push(RoutePaths.propertyManagement);
+          } else {
+            context.push(RoutePaths.services);
+          }
+        },
         child: Container(
           constraints: const BoxConstraints(minHeight: 92),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
