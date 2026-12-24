@@ -23,7 +23,7 @@ class HomeController extends GetxController {
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
-  final selectedCity = 'Hyderabad'.obs;
+  final selectedCity = ''.obs; // Strictly dynamic from API options, zero hardcoding
   final isLoading = false.obs;
   final hasError = false.obs;
 
@@ -58,7 +58,7 @@ class HomeController extends GetxController {
     hasError.value = false;
     try {
       final isSale = !isRent.value;
-      final cityToUse = selectedCity.value.isNotEmpty ? selectedCity.value : 'Hyderabad';
+      final cityToUse = selectedCity.value.isNotEmpty ? selectedCity.value : null;
 
       final typeCode = categoryCodes[selectedCategory.value];
       final propertyTypeParam = (typeCode == null || typeCode.isEmpty) ? null : typeCode;
@@ -69,7 +69,7 @@ class HomeController extends GetxController {
           propertyType: propertyTypeParam,
         ),
         _homeRepository.getNearYouListings(
-          cityOrLocality: cityToUse,
+          cityOrLocality: cityToUse ?? '',
           isSale: isSale,
           propertyType: propertyTypeParam,
         ),
