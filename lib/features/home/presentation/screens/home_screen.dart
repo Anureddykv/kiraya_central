@@ -9,6 +9,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/home/presentation/controllers/home_controller.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
+import 'package:kiraya_central/features/services/presentation/controllers/services_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
 import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
@@ -433,10 +434,12 @@ class HomeScreen extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          if (label == AppStrings.propertyManagement) {
-            context.push(RoutePaths.propertyManagement);
+          final services = findOrPutController(() => ServicesController());
+          services.selectService(label);
+          if (label == AppStrings.rentEstimate) {
+            context.push(RoutePaths.rentEstimate);
           } else {
-            context.push(RoutePaths.services);
+            context.push(RoutePaths.propertyManagement);
           }
         },
         child: Container(
