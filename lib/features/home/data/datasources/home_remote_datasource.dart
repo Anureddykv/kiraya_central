@@ -30,8 +30,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       near: near,
       propertyType: propertyType,
     );
-    // The server widens a search that finds nothing; here that would show an
-    // apartment under "Villa", or another city under "Near you".
-    return res.relaxed.isEmpty && res.placeFound ? res.items : [];
+    return res.items;
   }
 }
