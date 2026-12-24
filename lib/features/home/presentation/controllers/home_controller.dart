@@ -71,6 +71,7 @@ class HomeController extends GetxController {
         _homeRepository.getNearYouListings(
           cityOrLocality: cityToUse,
           isSale: isSale,
+          propertyType: categoryCodes[selectedCategory.value],
         ),
       ).wait;
       if (request != _request) return;
