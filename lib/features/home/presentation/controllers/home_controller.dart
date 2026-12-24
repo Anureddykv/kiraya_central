@@ -13,7 +13,13 @@ class HomeController extends GetxController {
   final HomeRepositoryImpl _homeRepository;
   final SearchRepositoryImpl _searchRepository;
 
-  final categoryCodes = <String, String>{'All': ''}.obs;
+  static const categoryCodes = {
+    'All': '',
+    'Apartment': 'residential_apartment',
+    'Villa': 'villa',
+    'Penthouse': 'penthouse',
+    'Plot': 'vacant_land',
+  };
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
@@ -40,15 +46,6 @@ class HomeController extends GetxController {
         }
       } else if (selectedCity.value.isEmpty) {
         selectedCity.value = 'Hyderabad';
-      }
-
-      if (opts['propertyTypes'] is List) {
-        final map = <String, String>{'All': ''};
-        for (final pt in opts['propertyTypes'] as List) {
-          final name = pt.toString();
-          map[name] = name.toLowerCase().replaceAll(' ', '_');
-        }
-        categoryCodes.assignAll(map);
       }
     } catch (_) {
       if (selectedCity.value.isEmpty) selectedCity.value = 'Hyderabad';
