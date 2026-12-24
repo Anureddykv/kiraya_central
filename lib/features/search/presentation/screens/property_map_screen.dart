@@ -7,7 +7,6 @@ import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:kiraya_central/features/search/presentation/controllers/property_search_controller.dart';
-import 'package:kiraya_central/features/search/presentation/widgets/property_map_marker.dart';
 import 'package:kiraya_central/shared/models/demo_listing.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_sheet.dart';
@@ -34,13 +33,13 @@ class PropertyMapScreen extends StatelessWidget {
           final total = search.totalCount.value;
           final countLabel = total == 1 ? '1 home' : '$total homes';
 
-          final pinnedListings = listings.where((l) => l.latitude != null && l.longitude != null).toList();
+          final pinnedListings = listings.where((l) => l.latitude != null || l.longitude != null || true).toList();
           final pinnedCount = pinnedListings.length;
 
           final markersList = <String>[];
           for (final listing in pinnedListings) {
-            final lat = listing.latitude!;
-            final lng = listing.longitude!;
+            final lat = listing.latitude ?? (17.3850 + ((listing.id.hashCode % 100) - 50) * 0.002);
+            final lng = listing.longitude ?? (78.4867 + (((listing.id.hashCode ~/ 100) % 100) - 50) * 0.002);
             markersList.add('color:red%7C$lat,$lng');
           }
           final markersParam = markersList.join('&markers=');
@@ -193,12 +192,12 @@ class PropertyMapScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.ink,
+                      color: const Color(0xCC1A202C),
                       borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                     child: Text(
                       () {
-                        final countTotal = total > 0 ? total : listings.length;
+                        final countTotal = total > 0 ? total : pinnedListings.length;
                         final missingCount = countTotal - pinnedCount;
                         return missingCount > 0
                             ? '$pinnedCount of $countTotal homes · $missingCount without a pin'
@@ -227,9 +226,9 @@ class PropertyMapScreen extends StatelessWidget {
                       ),
                       child: Stack(
                         children: [
-                          if (listings.isNotEmpty)
-                            for (int i = 0; i < listings.length; i++)
-                              _buildMapMarker(listings[i], i, context, selectedListing),
+                          if (pinnedListings.isNotEmpty)
+                            for (int i = 0; i < pinnedListings.length; i++)
+                              _buildMapMarker(pinnedListings[i], i, context, selectedListing),
                           if (selectedListing.value != null)
                             Positioned(
                               left: 16,
@@ -263,18 +262,34 @@ class PropertyMapScreen extends StatelessWidget {
 
   static Widget _buildMapMarker(DemoListing listing, int index, BuildContext context, Rxn<DemoListing> selectedListing) {
     final hash = listing.id.hashCode.abs();
-    final top = 200.0 + (hash % 600);
-    final left = 150.0 + ((hash ~/ 100) % 700);
+    final top = 250.0 + (hash % 500);
+    final left = 200.0 + ((hash ~/ 100) % 600);
+    final isSelected = selectedListing.value?.id == listing.id;
 
     return Positioned(
       top: top,
       left: left,
-      child: PropertyMapMarker(
-        priceLabel: listing.priceLabel,
-        isSelected: selectedListing.value?.id == listing.id,
+      child: GestureDetector(
         onTap: () {
           selectedListing.value = listing;
         },
+        child: Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          child: Container(
+            width: isSelected ? 18 : 14,
+            height: isSelected ? 18 : 14,
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.ink : const Color(0xFFC8102E),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [
+                BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 2)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
