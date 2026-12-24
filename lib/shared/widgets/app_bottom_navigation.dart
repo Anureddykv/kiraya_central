@@ -54,42 +54,41 @@ class AppBottomNavigation extends StatelessWidget {
                     label: AppStrings.search,
                     isAndroid: isAndroid,
                   ),
-                  if (!isAndroid)
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => context.push(RoutePaths.listingType),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  color: AppColors.ink,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.full),
-                                ),
-                                child: const Icon(
-                                  Icons.add,
-                                  size: 18,
-                                  color: AppColors.surface,
-                                ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => context.push(RoutePaths.listingType),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: AppColors.ink,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.full),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                AppStrings.post,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.tab
-                                    .copyWith(color: AppColors.ink),
+                              child: const Icon(
+                                Icons.add,
+                                size: 18,
+                                color: AppColors.surface,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              AppStrings.post,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.tab
+                                  .copyWith(color: AppColors.ink),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                  ),
                   _item(
                     context,
                     tab: AppTab.saved,
@@ -190,40 +189,6 @@ class PlatformPostFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final profile = findOrPutController(() => ProfileController());
-    return Obx(() {
-      if (!profile.isAndroidPlatform) {
-        return const SizedBox.shrink();
-      }
-      final currentPath = GoRouter.of(context).state.uri.path;
-      if (currentPath.contains('/profile') ||
-          currentPath.contains('/saved') ||
-          currentPath.contains('/listing/') ||
-          currentPath.contains('/services') ||
-          currentPath.contains('/property/') ||
-          currentPath.contains('/managed') ||
-          currentPath.contains('/rent-estimate') ||
-          currentPath.contains('/papers/') ||
-          currentPath.contains('/reports/')) {
-        return const SizedBox.shrink();
-      }
-      return FloatingActionButton.extended(
-        onPressed: () => context.push(RoutePaths.listingType),
-        backgroundColor: AppColors.ink,
-        foregroundColor: AppColors.surface,
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        icon: const Icon(Icons.add, size: 20),
-        label: Text(
-          AppStrings.post,
-          style: AppTextStyles.medium14.copyWith(
-            color: AppColors.surface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
-    });
+    return const SizedBox.shrink();
   }
 }
