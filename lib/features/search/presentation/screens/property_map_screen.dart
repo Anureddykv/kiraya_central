@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kiraya_central/app/config/app_config.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/state/getx_controller_finder.dart';
@@ -33,18 +33,39 @@ class PropertyMapScreen extends StatelessWidget {
           final total = search.totalCount.value;
           final countLabel = total == 1 ? '1 home' : '$total homes';
 
-          final pinnedListings = listings.where((l) => l.latitude != null || l.longitude != null || true).toList();
-          final pinnedCount = pinnedListings.length;
+          final Set<Marker> markers = {};
+          double sumLat = 0;
+          double sumLng = 0;
+          int coordCount = 0;
 
-          final markersList = <String>[];
-          for (final listing in pinnedListings) {
-            final lat = listing.latitude ?? (17.3850 + ((listing.id.hashCode % 100) - 50) * 0.002);
-            final lng = listing.longitude ?? (78.4867 + (((listing.id.hashCode ~/ 100) % 100) - 50) * 0.002);
-            markersList.add('color:red%7C$lat,$lng');
+          for (final listing in listings) {
+            final lat = listing.latitude;
+            final lng = listing.longitude;
+            if (lat == null || lng == null) continue;
+
+            sumLat += lat;
+            sumLng += lng;
+            coordCount++;
+
+            markers.add(
+              Marker(
+                markerId: MarkerId(listing.key),
+                position: LatLng(lat, lng),
+                infoWindow: InfoWindow(
+                  title: listing.priceLabel,
+                  snippet: listing.title,
+                ),
+                onTap: () {
+                  selectedListing.value = listing;
+                },
+              ),
+            );
           }
-          final markersParam = markersList.join('&markers=');
-          final staticMapUrl =
-              'https://maps.googleapis.com/maps/api/staticmap?center=17.3850,78.4867&zoom=12&size=800x1200&scale=2${markersList.isNotEmpty ? '&markers=$markersParam' : ''}&key=${AppConfig.googleMapsApiKey}';
+
+          final centerLat = coordCount > 0 ? sumLat / coordCount : 17.3850;
+          final centerLng = coordCount > 0 ? sumLng / coordCount : 78.4867;
+          final initialCenter = LatLng(centerLat, centerLng);
+          final pinnedCount = markers.length;
 
           return Column(
             children: [
@@ -197,10 +218,10 @@ class PropertyMapScreen extends StatelessWidget {
                     ),
                     child: Text(
                       () {
-                        final countTotal = total > 0 ? total : pinnedListings.length;
+                        final countTotal = total > 0 ? total : listings.length;
                         final missingCount = countTotal - pinnedCount;
                         return missingCount > 0
-                            ? '$pinnedCount of $countTotal homes · $missingCount without a pin'
+                            ? '$pinnedCount of $countTotal homes'
                             : '$pinnedCount of $countTotal homes';
                       }(),
                       style: AppTextStyles.caption.copyWith(color: AppColors.surface, fontWeight: FontWeight.w600),
@@ -209,87 +230,42 @@ class PropertyMapScreen extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: ClipRect(
-                  child: InteractiveViewer(
-                    boundaryMargin: const EdgeInsets.all(300),
-                    minScale: 0.8,
-                    maxScale: 4.0,
-                    child: Container(
-                      width: 1200,
-                      height: 1200,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8EEF5),
-                        image: DecorationImage(
-                          image: NetworkImage(staticMapUrl),
-                          fit: BoxFit.cover,
+                child: Stack(
+                  children: [
+                    GoogleMap(
+                      initialCameraPosition: CameraPosition(
+                        target: initialCenter,
+                        zoom: 13,
+                      ),
+                      markers: markers,
+                      myLocationEnabled: false,
+                      myLocationButtonEnabled: false,
+                      zoomControlsEnabled: true,
+                    ),
+                    if (selectedListing.value != null)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 16,
+                        child: _PropertyPreviewCard(
+                          listing: selectedListing.value!,
+                          onClose: () => selectedListing.value = null,
+                          onTap: () {
+                            final listing = selectedListing.value!;
+                            context.push(
+                              listing.isSale
+                                  ? '/property/sale/${listing.id}'
+                                  : '/property/rent/${listing.id}',
+                            );
+                          },
                         ),
                       ),
-                      child: Stack(
-                        children: [
-                          if (pinnedListings.isNotEmpty)
-                            for (int i = 0; i < pinnedListings.length; i++)
-                              _buildMapMarker(pinnedListings[i], i, context, selectedListing),
-                          if (selectedListing.value != null)
-                            Positioned(
-                              left: 16,
-                              right: 16,
-                              bottom: 16,
-                              child: _PropertyPreviewCard(
-                                listing: selectedListing.value!,
-                                onClose: () => selectedListing.value = null,
-                                onTap: () {
-                                  final listing = selectedListing.value!;
-                                  context.push(
-                                    listing.isSale
-                                        ? '/property/sale/${listing.id}'
-                                        : '/property/rent/${listing.id}',
-                                  );
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  ],
                 ),
               ),
             ],
           );
         }),
-      ),
-    );
-  }
-
-  static Widget _buildMapMarker(DemoListing listing, int index, BuildContext context, Rxn<DemoListing> selectedListing) {
-    final hash = listing.id.hashCode.abs();
-    final top = 250.0 + (hash % 500);
-    final left = 200.0 + ((hash ~/ 100) % 600);
-    final isSelected = selectedListing.value?.id == listing.id;
-
-    return Positioned(
-      top: top,
-      left: left,
-      child: GestureDetector(
-        onTap: () {
-          selectedListing.value = listing;
-        },
-        child: Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          child: Container(
-            width: isSelected ? 20 : 16,
-            height: isSelected ? 20 : 16,
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.ink : const Color(0xFFC8102E),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.5),
-              boxShadow: const [
-                BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
