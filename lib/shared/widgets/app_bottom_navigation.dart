@@ -195,6 +195,18 @@ class PlatformPostFab extends StatelessWidget {
       if (!profile.isAndroidPlatform) {
         return const SizedBox.shrink();
       }
+      final currentPath = GoRouter.of(context).state.uri.path;
+      if (currentPath.contains('/profile') ||
+          currentPath.contains('/saved') ||
+          currentPath.contains('/listing/') ||
+          currentPath.contains('/services') ||
+          currentPath.contains('/property/') ||
+          currentPath.contains('/managed') ||
+          currentPath.contains('/rent-estimate') ||
+          currentPath.contains('/papers/') ||
+          currentPath.contains('/reports/')) {
+        return const SizedBox.shrink();
+      }
       return FloatingActionButton.extended(
         onPressed: () => context.push(RoutePaths.listingType),
         backgroundColor: AppColors.ink,
