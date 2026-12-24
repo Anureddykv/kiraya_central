@@ -13,7 +13,13 @@ class HomeController extends GetxController {
   final HomeRepositoryImpl _homeRepository;
   final SearchRepositoryImpl _searchRepository;
 
-  final categoryCodes = <String, String>{'All': ''}.obs;
+  static const categoryCodes = {
+    'All': '',
+    'Apartment': 'residential_apartment',
+    'Villa': 'villa',
+    'Penthouse': 'penthouse',
+    'Plot': 'vacant_land',
+  };
 
   final isRent = true.obs;
   final selectedCategory = 'All'.obs;
