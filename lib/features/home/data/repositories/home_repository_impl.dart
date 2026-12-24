@@ -16,16 +16,20 @@ class HomeRepositoryImpl {
         type: isSale ? 'sell' : 'rent',
         perPage: perPage,
         propertyType: propertyType,
+        sort: 'newest',
       );
 
   Future<List<DemoListing>> getNearYouListings({
     required String cityOrLocality,
     required bool isSale,
+    String? propertyType,
     int perPage = 5,
   }) =>
       _remoteDataSource.getListings(
         type: isSale ? 'sell' : 'rent',
         perPage: perPage,
         near: cityOrLocality,
+        propertyType: propertyType,
+        sort: 'newest',
       );
 }

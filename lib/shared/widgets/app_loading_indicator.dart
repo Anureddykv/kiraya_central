@@ -2,6 +2,41 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 
+class ShimmerLoading extends StatefulWidget {
+  const ShimmerLoading({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<ShimmerLoading> createState() => _ShimmerLoadingState();
+}
+
+class _ShimmerLoadingState extends State<ShimmerLoading> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Opacity(
+          opacity: 0.35 + (_controller.value * 0.65),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
 class AppLoadingIndicator extends StatelessWidget {
   const AppLoadingIndicator({super.key, this.itemCount = 2});
 
@@ -9,42 +44,44 @@ class AppLoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < itemCount; i++) ...[
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _block(width: double.infinity, height: 180, radius: 0),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _block(width: 220, height: 16, radius: 4),
-                      const SizedBox(height: 8),
-                      _block(width: 140, height: 14, radius: 4),
-                      const SizedBox(height: 10),
-                      _block(width: 110, height: 18, radius: 4),
-                      const SizedBox(height: 8),
-                      _block(width: 180, height: 12, radius: 4),
-                    ],
+    return ShimmerLoading(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < itemCount; i++) ...[
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _block(width: double.infinity, height: 180, radius: 0),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _block(width: 220, height: 16, radius: 4),
+                        const SizedBox(height: 8),
+                        _block(width: 140, height: 14, radius: 4),
+                        const SizedBox(height: 10),
+                        _block(width: 110, height: 18, radius: 4),
+                        const SizedBox(height: 8),
+                        _block(width: 180, height: 12, radius: 4),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -69,34 +106,36 @@ class HorizontalListingCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 224,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _block(width: double.infinity, height: 128, radius: 0),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _block(width: 140, height: 14, radius: 4),
-                const SizedBox(height: 6),
-                _block(width: 100, height: 12, radius: 4),
-                const SizedBox(height: 8),
-                _block(width: 90, height: 16, radius: 4),
-                const SizedBox(height: 4),
-                _block(width: 160, height: 12, radius: 4),
-              ],
+    return ShimmerLoading(
+      child: Container(
+        width: 224,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _block(width: double.infinity, height: 128, radius: 0),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _block(width: 140, height: 14, radius: 4),
+                  const SizedBox(height: 6),
+                  _block(width: 100, height: 12, radius: 4),
+                  const SizedBox(height: 8),
+                  _block(width: 90, height: 16, radius: 4),
+                  const SizedBox(height: 4),
+                  _block(width: 160, height: 12, radius: 4),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -118,32 +157,34 @@ class CompactListingRowSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          _block(width: 80, height: 80, radius: AppRadius.md),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _block(width: double.infinity, height: 14, radius: 4),
-                const SizedBox(height: 6),
-                _block(width: 120, height: 12, radius: 4),
-                const SizedBox(height: 8),
-                _block(width: 90, height: 16, radius: 4),
-                const SizedBox(height: 4),
-                _block(width: 140, height: 12, radius: 4),
-              ],
+    return ShimmerLoading(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            _block(width: 80, height: 80, radius: AppRadius.md),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _block(width: double.infinity, height: 14, radius: 4),
+                  const SizedBox(height: 6),
+                  _block(width: 120, height: 12, radius: 4),
+                  const SizedBox(height: 8),
+                  _block(width: 90, height: 16, radius: 4),
+                  const SizedBox(height: 4),
+                  _block(width: 140, height: 12, radius: 4),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

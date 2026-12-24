@@ -7,6 +7,7 @@ abstract class HomeRemoteDataSource {
     required int perPage,
     String? near,
     String? propertyType,
+    String? sort,
   });
 }
 
@@ -23,12 +24,14 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     required int perPage,
     String? near,
     String? propertyType,
+    String? sort,
   }) async {
     final res = await _search.searchProperties(
       type: type,
       perPage: perPage,
       near: near,
       propertyType: propertyType,
+      sort: sort ?? 'newest',
     );
     return res.items;
   }
