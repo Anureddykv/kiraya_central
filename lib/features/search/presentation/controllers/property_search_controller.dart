@@ -125,7 +125,7 @@ class PropertySearchController extends GetxController {
     placeSuggestions.clear();
     _session = newSessionId();
     final trimmed = place.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || trimmed.endsWith('-') || trimmed.length < 2) return;
     recentSearches
       ..remove(trimmed)
       ..insert(0, trimmed);

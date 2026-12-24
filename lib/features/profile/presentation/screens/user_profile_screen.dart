@@ -242,6 +242,14 @@ class UserProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+              Center(
+                child: Text(
+                  'Kiraya Central v1.0.0 (Build 1)',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.muted),
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),
