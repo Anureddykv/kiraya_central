@@ -209,7 +209,19 @@ class PropertySearchController extends GetxController {
             : null,
       );
       if (request != _request) return;
-      reset ? resultsList.assignAll(res.items) : resultsList.addAll(res.items);
+      final loc = selectedLocality.value?.trim().toLowerCase();
+      if (loc != null && loc.isNotEmpty) {
+        final exact = res.items.where((item) =>
+          item.locality.toLowerCase().contains(loc) ||
+          item.locationLine.toLowerCase().contains(loc) ||
+          item.city.toLowerCase().contains(loc)
+        ).toList();
+        final others = res.items.where((item) => !exact.contains(item)).toList();
+        final orderedItems = [...exact, ...others];
+        reset ? resultsList.assignAll(orderedItems) : resultsList.addAll(orderedItems);
+      } else {
+        reset ? resultsList.assignAll(res.items) : resultsList.addAll(res.items);
+      }
       currentPage.value = page;
       totalCount.value = res.total;
       totalPages.value = res.totalPages;
