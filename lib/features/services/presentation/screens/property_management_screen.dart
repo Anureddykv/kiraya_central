@@ -14,12 +14,73 @@ import 'package:kiraya_central/shared/widgets/app_button.dart';
 class PropertyManagementScreen extends StatelessWidget {
   const PropertyManagementScreen({super.key});
 
-  static const included = [
-    'Initial consultation at no cost',
-    'Dedicated contact from our team',
-    'Written summary of all checks and actions taken',
-    'Regular updates on progress',
-  ];
+  static List<String> _getIncluded(String serviceTitle) {
+    switch (serviceTitle) {
+      case 'Property management':
+        return [
+          'End-to-end tenant sourcing & background verification',
+          'Rent collection & automated monthly payouts',
+          'Regular property inspections & photo reports',
+          'Maintenance coordination & repair management',
+        ];
+      case 'Tenant finding':
+        return [
+          'Professional property photography & video tour',
+          'Premium listing syndication across portals',
+          'Rigorous tenant background & employment screening',
+          'Standardized rental agreement & lease signing',
+        ];
+      case 'Tenant verification':
+        return [
+          'Comprehensive police verification & ID check',
+          'Employment & income verification',
+          'Previous landlord reference check',
+          'Detailed verification report delivered in 48 hours',
+        ];
+      case 'Rental agreements':
+        return [
+          'Legally vetted e-stamp rental agreement',
+          'Doorstep biometric execution & notarization',
+          'Customizable clauses for deposit & notice period',
+          'Digital copy access anytime via mobile app',
+        ];
+      case 'Rent collection':
+        return [
+          'Automated monthly rent collection reminders',
+          'Direct bank-to-bank secure transfers',
+          'Digital rent receipts & transaction tracking',
+          'Follow-up on delayed payments & grace periods',
+        ];
+      case 'Maintenance':
+        return [
+          'Verified professional plumbers, electricians & carpenters',
+          'Transparent upfront pricing with zero hidden fees',
+          'Quality assurance inspection after service completion',
+          '30-day service warranty on repair work',
+        ];
+      case 'Inspections':
+        return [
+          'Detailed move-in & move-out condition audits',
+          'High-resolution photo and video documentation',
+          'Appliance & fixture functional testing',
+          'Comprehensive digital inspection report shared instantly',
+        ];
+      case 'NRI property management':
+        return [
+          'Dedicated relationship manager for overseas owners',
+          'Secure digital document vault & video walkthroughs',
+          'Utility bill payments & property tax management',
+          'Full transparent financial accounting statements',
+        ];
+      default:
+        return [
+          'Initial consultation at no cost',
+          'Dedicated contact from our team',
+          'Written summary of all checks and actions taken',
+          'Regular updates on progress',
+        ];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +124,10 @@ class PropertyManagementScreen extends StatelessWidget {
                 Obx(
                   () => Text(
                     ServicesScreen.items
-                        .firstWhere((s) => s.$1 == services.selectedServiceTitle.value)
+                        .firstWhere(
+                          (s) => s.$1 == services.selectedServiceTitle.value,
+                          orElse: () => ('Service', 'Professional service offering.'),
+                        )
                         .$2,
                     style: AppTextStyles.muted14.copyWith(height: 22 / 14),
                   ),
@@ -71,25 +135,32 @@ class PropertyManagementScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text("What's included", style: AppTextStyles.h3),
                 const SizedBox(height: 12),
-                for (final item in included)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: const BoxDecoration(
-                            color: AppColors.photoFallback,
-                            shape: BoxShape.circle,
+                Obx(() {
+                  final items = _getIncluded(services.selectedServiceTitle.value);
+                  return Column(
+                    children: [
+                      for (final item in items)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 20,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: AppColors.ink.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.check, size: 12, color: AppColors.ink),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(item, style: AppTextStyles.body14)),
+                            ],
                           ),
-                          child: const Icon(Icons.check, size: 12),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(item, style: AppTextStyles.body14)),
-                      ],
-                    ),
-                  ),
+                    ],
+                  );
+                }),
               ],
             ),
           ),

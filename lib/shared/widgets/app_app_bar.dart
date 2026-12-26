@@ -26,6 +26,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       centerTitle: centerTitle,
       leading: leading,
+      iconTheme: const IconThemeData(color: AppColors.ink),
       actions: actions,
       shape: const Border(bottom: BorderSide(color: AppColors.border)),
       title: Text(title, style: AppTextStyles.h3),

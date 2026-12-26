@@ -20,7 +20,14 @@ class PropertyTypeAndBasicsScreen extends StatelessWidget {
       stepLabel: 'Type & basics',
       title: 'Type & basics',
       onContinue: () {
-        if (controller.finishStep(1)) context.push(RoutePaths.listingLocation);
+        final titleVal = controller.draft.value.title.trim();
+        if (titleVal.isEmpty) {
+          controller.validationError.value = 'Give the listing a title';
+          return;
+        }
+        if (controller.finishStep(1)) {
+          context.push(RoutePaths.listingLocation);
+        }
       },
       child: Obx(() {
         final draft = controller.draft.value;

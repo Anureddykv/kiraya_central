@@ -153,8 +153,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(
-                      onTap: search.cycleSortOption,
-                      child: _pill(search.sortLabel),
+                      onTap: () => _showSortBottomSheet(context, search),
+                      child: _pill('Sort ▾'),
                     ),
                     const SizedBox(width: 8),
                     _ViewModeToggle(
@@ -269,6 +269,47 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         border: Border.all(color: AppColors.border),
       ),
       child: Text(label, style: AppTextStyles.medium14),
+    );
+  }
+
+  void _showSortBottomSheet(BuildContext context, PropertySearchController search) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sort results', style: AppTextStyles.h2),
+                const SizedBox(height: 16),
+                for (final option in [
+                  (SearchSortOption.newest, 'Newest first'),
+                  (SearchSortOption.priceLowToHigh, 'Price: Low to High'),
+                  (SearchSortOption.priceHighToLow, 'Price: High to Low'),
+                ])
+                  ListTile(
+                    title: Text(option.$2, style: AppTextStyles.body14),
+                    trailing: search.sortBy.value == option.$1
+                        ? const Icon(Icons.check, color: AppColors.ink)
+                        : null,
+                    onTap: () {
+                      search.sortBy.value = option.$1;
+                      search.fetchResults(reset: true);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -36,16 +36,22 @@ class AppDropdown extends StatelessWidget {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
+              dropdownColor: AppColors.surface,
               value: options.contains(value) ? value : null,
               hint: Text('Select', style: AppTextStyles.muted14),
               isExpanded: true,
               icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.ink),
-              style: AppTextStyles.body14,
+              style: AppTextStyles.body14.copyWith(color: AppColors.ink),
               items: [
                 for (final o in options)
                   DropdownMenuItem(
                     value: o,
-                    child: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      o,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body14.copyWith(color: AppColors.ink),
+                    ),
                   ),
               ],
               onChanged: (v) {

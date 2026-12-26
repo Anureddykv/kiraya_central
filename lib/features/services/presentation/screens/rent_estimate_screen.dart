@@ -141,12 +141,15 @@ class _EstimateFormState extends State<_EstimateForm> {
           requestFocusOnTap: true,
           expandedInsets: EdgeInsets.zero,
           menuHeight: 280,
+          menuStyle: const MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(AppColors.surface),
+          ),
           hintText: _city.isEmpty
               ? 'Choose the city first'
               : _areas.isEmpty
                   ? 'Loading…'
                   : 'Start typing the area',
-          textStyle: AppTextStyles.body14,
+          textStyle: AppTextStyles.body14.copyWith(color: AppColors.ink),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
             fillColor: AppColors.surface,
@@ -156,7 +159,17 @@ class _EstimateFormState extends State<_EstimateForm> {
               borderSide: const BorderSide(color: AppColors.focusBorder),
             ),
           ),
-          dropdownMenuEntries: [for (final a in _areas) DropdownMenuEntry(value: a, label: a)],
+          dropdownMenuEntries: [
+            for (final a in _areas)
+              DropdownMenuEntry(
+                value: a,
+                label: a,
+                style: MenuItemButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  backgroundColor: AppColors.surface,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 20),
         AppTextField(
