@@ -262,6 +262,19 @@ class _LoginScreenState extends State<LoginScreen> {
                               }
                             },
                           ),
+                          const SizedBox(height: 12),
+                          Center(
+                            child: TextButton(
+                              onPressed: () => context.go(RoutePaths.home),
+                              child: Text(
+                                'Browse as guest',
+                                style: AppTextStyles.medium14.copyWith(
+                                  color: AppColors.muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
                           const Spacer(),
                           const SizedBox(height: 24),
                           Center(

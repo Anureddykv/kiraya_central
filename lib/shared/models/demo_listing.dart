@@ -203,6 +203,21 @@ class DemoListing {
         ? localityStr
         : (locationStr.isNotEmpty ? locationStr : '');
 
+    final rawFurn = json['furnishing']?.toString().toLowerCase().trim() ?? '';
+    var resolvedFurnishing = _furnishing[rawFurn] ?? '';
+    final amList = json['amenities'] != null && json['amenities'] is List
+        ? (json['amenities'] as List).map((e) => e.toString().toLowerCase()).toList()
+        : <String>[];
+    if (resolvedFurnishing.isEmpty) {
+      if (amList.contains('furnished')) {
+        resolvedFurnishing = 'Furnished';
+      } else if (amList.contains('semi-furnished') || amList.contains('semi')) {
+        resolvedFurnishing = 'Semi-furnished';
+      } else {
+        resolvedFurnishing = 'Unfurnished';
+      }
+    }
+
     return DemoListing(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString().isNotEmpty == true
@@ -219,7 +234,7 @@ class DemoListing {
       beds: beds,
       baths: json['bathroom']?.toString() ?? '',
       sqft: areaText,
-      furnishing: _furnishing[json['furnishing']] ?? '',
+      furnishing: resolvedFurnishing,
       yearBuilt: counted(json['constructionYear']),
       parking: parkingCount.isEmpty
           ? ''
