@@ -218,11 +218,19 @@ class DemoListing {
       }
     }
 
+    var rawTitle = json['title']?.toString().isNotEmpty == true
+        ? json['title'].toString()
+        : (json['headline']?.toString() ?? '');
+    if (rawTitle.toLowerCase().contains(' in ')) {
+      final idx = rawTitle.toLowerCase().indexOf(' in ');
+      if (idx > 0 && resolvedLocality.isNotEmpty && rawTitle.toLowerCase().contains(resolvedLocality.toLowerCase())) {
+        rawTitle = rawTitle.substring(0, idx).trim();
+      }
+    }
+
     return DemoListing(
       id: json['id']?.toString() ?? '',
-      title: json['title']?.toString().isNotEmpty == true
-          ? json['title'].toString()
-          : (json['headline']?.toString() ?? ''),
+      title: rawTitle,
       locality: resolvedLocality,
       city: json['city']?.toString() ?? '',
       priceLabel: priceText,

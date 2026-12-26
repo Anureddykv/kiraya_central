@@ -11,7 +11,7 @@ class VerifiedHomesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return OnboardingLayout(
-      image: AppAssets.kondapur,
+      image: AppAssets.premiumKondapur,
       title: AppStrings.verifiedHomes,
       body: AppStrings.verifiedHomesDesc,
       cta: AppStrings.next,
