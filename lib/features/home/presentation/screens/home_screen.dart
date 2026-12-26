@@ -317,9 +317,9 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text('Our services', style: AppTextStyles.title),
+              SectionHeader(
+                title: 'Our services',
+                onSeeAll: () => context.push(RoutePaths.services),
               ),
               const SizedBox(height: 12),
               Padding(
