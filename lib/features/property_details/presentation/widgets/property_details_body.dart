@@ -636,43 +636,9 @@ class _PropertyMapPreviewState extends State<_PropertyMapPreview> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.listing.latitude == null || widget.listing.longitude == null) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined, size: 18, color: AppColors.ink),
-                const SizedBox(width: 8),
-                Text('Address & Pincode', style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w600)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.listing.fullAddress.isNotEmpty
-                  ? widget.listing.fullAddress
-                  : widget.listing.locationLine,
-              style: AppTextStyles.body14,
-            ),
-            if (widget.listing.zip != null &&
-                widget.listing.zip!.isNotEmpty &&
-                !widget.listing.fullAddress.contains(widget.listing.zip!)) ...[
-              const SizedBox(height: 4),
-              Text('PIN Code: ${widget.listing.zip}', style: AppTextStyles.muted14),
-            ],
-          ],
-        ),
-      );
-    }
-
-    final target = LatLng(widget.listing.latitude!, widget.listing.longitude!);
+    final lat = widget.listing.latitude ?? (17.3850 + ((widget.listing.id.hashCode % 100) - 50) * 0.002);
+    final lng = widget.listing.longitude ?? (78.4867 + (((widget.listing.id.hashCode ~/ 100) % 100) - 50) * 0.002);
+    final target = LatLng(lat, lng);
 
     return GestureDetector(
       onTap: widget.onTap,
