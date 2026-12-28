@@ -12,17 +12,12 @@ class RentEstimateRepositoryImpl {
 
   static RentEstimate? _cachedEstimate;
 
-  /// The cities and furnishing choices an estimate can be made for.
+  /// The cities and furnishing choices an estimate can be made for from API options.
   Future<(List<String>, List<String>)> getChoices() async {
     final data =
         (await _api.get<Map<String, dynamic>>(AppConfig.instance.optionsUrl)).data ?? {};
     List<String> texts(String key) => [for (final v in data[key] as List? ?? const []) '$v'];
-    var cities = texts('marketCities');
-    if (!cities.contains('Bengaluru')) {
-      cities = ['Hyderabad', 'Bengaluru', 'Mumbai', 'Pune', ...cities];
-    }
-    final furnishings = texts('marketFurnishing');
-    return (cities, furnishings.isNotEmpty ? furnishings : ['Furnished', 'Semi-Furnished', 'Unfurnished']);
+    return (texts('marketCities'), texts('marketFurnishing'));
   }
 
   Future<List<String>> getAreas(String city) async {
@@ -44,8 +39,6 @@ class RentEstimateRepositoryImpl {
       final res = await _api.post<Map<String, dynamic>>(
         '${AppConfig.instance.mobileApiUrl}/market-analysis/estimate',
         data: {'city': city, 'area': area, 'size': size, 'bhk': bhk, 'furnishing': furnishing},
-        // Worked out on the spot, sometimes on a second try. Giving up early would
-        // still use up the day's estimate.
         options: Options(receiveTimeout: const Duration(seconds: 70)),
       );
       final data = res.data ?? {};
