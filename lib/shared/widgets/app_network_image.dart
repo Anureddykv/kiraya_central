@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 
@@ -24,6 +25,21 @@ class AppNetworkImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isEmpty) return _placeholder(noPhoto: true);
+
+    if (imageUrl.startsWith('/') || imageUrl.startsWith('file://')) {
+      final filePath = imageUrl.startsWith('file://') ? imageUrl.replaceFirst('file://', '') : imageUrl;
+      final file = File(filePath);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, _, _) => _placeholder(noPhoto: true),
+        );
+      }
+    }
+
     return Image.network(
       imageUrl,
       headers: headers,
