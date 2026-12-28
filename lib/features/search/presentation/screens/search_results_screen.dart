@@ -73,6 +73,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       onPressed: () => context.pop(),
                       icon: Icon(
                         isAndroid ? Icons.arrow_back : Icons.chevron_left,
+                        color: AppColors.ink,
                       ),
                     ),
                     Expanded(

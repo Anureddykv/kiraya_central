@@ -80,6 +80,7 @@ class PropertyMapScreen extends StatelessWidget {
                       },
                       icon: Icon(
                         isAndroid ? Icons.arrow_back : Icons.chevron_left,
+                        color: AppColors.ink,
                       ),
                     ),
                     Expanded(
