@@ -570,14 +570,16 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
               style: AppTextStyles.caption,
             ),
             const SizedBox(height: 4),
-            Text(
-              value.isEmpty ? '—' : value,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w600,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value.isEmpty ? '—' : value,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -659,7 +661,9 @@ class _PropertyMapPreviewState extends State<_PropertyMapPreview> {
                   : widget.listing.locationLine,
               style: AppTextStyles.body14,
             ),
-            if (widget.listing.zip != null && widget.listing.zip!.isNotEmpty) ...[
+            if (widget.listing.zip != null &&
+                widget.listing.zip!.isNotEmpty &&
+                !widget.listing.fullAddress.contains(widget.listing.zip!)) ...[
               const SizedBox(height: 4),
               Text('PIN Code: ${widget.listing.zip}', style: AppTextStyles.muted14),
             ],
