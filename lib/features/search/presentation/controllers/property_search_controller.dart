@@ -209,27 +209,32 @@ class PropertySearchController extends GetxController {
             : null,
       );
       if (request != _request) return;
-      final loc = selectedLocality.value?.trim().toLowerCase();
-      if (loc != null && loc.isNotEmpty) {
-        final exact = res.items.where((item) =>
-          item.locality.toLowerCase().contains(loc) ||
-          item.locationLine.toLowerCase().contains(loc) ||
-          item.city.toLowerCase().contains(loc)
-        ).toList();
-        final others = res.items.where((item) => !exact.contains(item)).toList();
-        final orderedItems = [...exact, ...others];
-        reset ? resultsList.assignAll(orderedItems) : resultsList.addAll(orderedItems);
+      if (!res.placeFound) {
+        resultsList.clear();
+        totalCount.value = 0;
+        totalPages.value = 0;
+        notice.value = "No matching homes found for \"${selectedLocality.value}\".";
       } else {
-        reset ? resultsList.assignAll(res.items) : resultsList.addAll(res.items);
+        final loc = selectedLocality.value?.trim().toLowerCase();
+        if (loc != null && loc.isNotEmpty) {
+          final exact = res.items.where((item) =>
+            item.locality.toLowerCase().contains(loc) ||
+            item.locationLine.toLowerCase().contains(loc) ||
+            item.city.toLowerCase().contains(loc)
+          ).toList();
+          final others = res.items.where((item) => !exact.contains(item)).toList();
+          final orderedItems = [...exact, ...others];
+          reset ? resultsList.assignAll(orderedItems) : resultsList.addAll(orderedItems);
+        } else {
+          reset ? resultsList.assignAll(res.items) : resultsList.addAll(res.items);
+        }
+        currentPage.value = page;
+        totalCount.value = res.total;
+        totalPages.value = res.totalPages;
+        notice.value = res.relaxed.isNotEmpty
+            ? 'No exact matches. Showing the closest homes, without your ${res.relaxed.join(' and ')} filter.'
+            : null;
       }
-      currentPage.value = page;
-      totalCount.value = res.total;
-      totalPages.value = res.totalPages;
-      notice.value = !res.placeFound
-          ? "We couldn't find \"${selectedLocality.value}\" on the map. Showing all homes."
-          : res.relaxed.isNotEmpty
-              ? 'No exact matches. Showing the closest homes, without your ${res.relaxed.join(' and ')} filter.'
-              : null;
     } catch (e) {
       if (request != _request) return;
       isOffline.value = isOfflineError(e);
