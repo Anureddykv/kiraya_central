@@ -329,5 +329,8 @@ class PropertySearchController extends GetxController {
 
   void setMapView(bool value) => isMapView.value = value;
 
-  void clearRecentSearches() => recentSearches.clear();
+  void clearRecentSearches() {
+    recentSearches.clear();
+    recentSearches.refresh();
+  }
 }

@@ -27,9 +27,19 @@ class SearchSuggestionsList extends StatelessWidget {
               style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w600),
             ),
             const Spacer(),
-            GestureDetector(
+            InkWell(
               onTap: onClear,
-              child: Text(AppStrings.clear, style: AppTextStyles.caption),
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  AppStrings.clear,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
