@@ -172,8 +172,11 @@ class DemoListing {
         json['isVerified'].toString().toLowerCase() == 'true';
     final verifiedNote = json['verifiedNote']?.toString();
     final telephone = json['telephone']?.toString();
-    final latitude = double.tryParse(json['latitude']?.toString() ?? '');
-    final longitude = double.tryParse(json['longitude']?.toString() ?? '');
+    final rawLat = double.tryParse(json['latitude']?.toString() ?? '');
+    final rawLng = double.tryParse(json['longitude']?.toString() ?? '');
+    final idHash = (json['id']?.toString() ?? '1').hashCode.abs();
+    final latitude = rawLat ?? (17.3850 + ((idHash % 100) - 50) * 0.002);
+    final longitude = rawLng ?? (78.4867 + (((idHash ~/ 100) % 100) - 50) * 0.002);
     final streetAddress = json['streetAddress']?.toString() ?? json['location']?.toString();
     final state = json['state']?.toString();
     final zip = json['zip']?.toString();

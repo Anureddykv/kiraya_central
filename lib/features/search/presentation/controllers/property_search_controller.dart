@@ -196,9 +196,13 @@ class PropertySearchController extends GetxController {
     final furnishing = selectedFurnishing.value; // GetX maps throw on a null key
     int rupees(double v) => v.round() * budgetUnit;
     try {
+      final apiType = listingTypeFilter.value == AppStrings.buy
+          ? 'sell'
+          : (listingTypeFilter.value == AppStrings.rent ? 'rent' : null);
+
       final res = await _searchRepository.searchProperties(
         page: page,
-        type: hasBudget ? (isBuy ? 'sell' : 'rent') : null,
+        type: apiType,
         near: selectedLocality.value,
         sort: sortApiValue,
         propertyType: [
