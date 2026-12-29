@@ -24,7 +24,7 @@ class AppNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl.isEmpty) return _placeholder(noPhoto: true);
+    if (imageUrl.isEmpty) return _placeholder();
 
     if (imageUrl.startsWith('/') || imageUrl.startsWith('file://')) {
       final filePath = imageUrl.startsWith('file://') ? imageUrl.replaceFirst('file://', '') : imageUrl;
@@ -35,7 +35,7 @@ class AppNetworkImage extends StatelessWidget {
           width: width,
           height: height,
           fit: fit,
-          errorBuilder: (_, _, _) => _placeholder(noPhoto: true),
+          errorBuilder: (_, _, _) => _placeholder(),
         );
       }
     }
@@ -46,23 +46,16 @@ class AppNetworkImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (_, _, _) => _placeholder(noPhoto: true),
-      loadingBuilder: (_, child, progress) =>
-          progress == null ? child : _placeholder(noPhoto: false),
+      errorBuilder: (_, _, _) => _placeholder(),
+      loadingBuilder: (_, child, progress) => child,
     );
   }
 
-  Widget _placeholder({required bool noPhoto}) => Container(
+  Widget _placeholder() => Container(
         width: width,
         height: height,
         color: AppColors.photoFallback,
         alignment: Alignment.center,
-        child: noPhoto
-            ? const Icon(Icons.home_outlined, size: 28, color: AppColors.muted)
-            : const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+        child: const Icon(Icons.home_outlined, size: 28, color: AppColors.muted),
       );
 }

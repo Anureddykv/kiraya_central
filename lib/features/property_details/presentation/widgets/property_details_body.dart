@@ -326,63 +326,67 @@ class _PropertyDetailsBodyState extends State<PropertyDetailsBody> {
                       _kv('Year built', listing.yearBuilt),
                       _kv('Parking', listing.parking),
                       _kv('Possession', listing.possession),
-                      const SizedBox(height: 20),
-                      Text('Description', style: AppTextStyles.h3),
-                      const SizedBox(height: 8),
-                      Text(
-                        listing.description,
-                        style: AppTextStyles.body14.copyWith(
-                          color: const Color(0xCC0D151C),
-                          height: 22.75 / 14,
+                      if (listing.description.trim().isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('Description', style: AppTextStyles.h3),
+                        const SizedBox(height: 8),
+                        Text(
+                          listing.description,
+                          style: AppTextStyles.body14.copyWith(
+                            color: const Color(0xCC0D151C),
+                            height: 22.75 / 14,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text('Amenities', style: AppTextStyles.h3),
-                      const SizedBox(height: 8),
-                      Obx(() {
-                        final expanded = details.showAllAmenities.value;
-                        final visibleAmenities = expanded
-                            ? listing.amenities
-                            : listing.amenities.take(6);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final a in visibleAmenities)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.photoFallback,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.full,
+                      ],
+                      if (listing.amenities.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('Amenities', style: AppTextStyles.h3),
+                        const SizedBox(height: 8),
+                        Obx(() {
+                          final expanded = details.showAllAmenities.value;
+                          final visibleAmenities = expanded
+                              ? listing.amenities
+                              : listing.amenities.take(6);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final a in visibleAmenities)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
                                       ),
-                                      border:
-                                          Border.all(color: AppColors.border),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.photoFallback,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.full,
+                                        ),
+                                        border:
+                                            Border.all(color: AppColors.border),
+                                      ),
+                                      child: Text(a, style: AppTextStyles.caption),
                                     ),
-                                    child: Text(a, style: AppTextStyles.caption),
-                                  ),
-                              ],
-                            ),
-                            if (listing.amenities.length > 6)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: GestureDetector(
-                                  onTap: details.toggleShowAllAmenities,
-                                  child: Text(
-                                    expanded ? 'Show fewer' : 'Show all ${listing.amenities.length}',
-                                    style: AppTextStyles.medium14,
+                                ],
+                              ),
+                              if (listing.amenities.length > 6)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: GestureDetector(
+                                    onTap: details.toggleShowAllAmenities,
+                                    child: Text(
+                                      expanded ? 'Show fewer' : 'Show all ${listing.amenities.length}',
+                                      style: AppTextStyles.medium14,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        );
-                      }),
+                            ],
+                          );
+                        }),
+                      ],
                       if (listing.videoUrls.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         Text('Videos', style: AppTextStyles.h3),
