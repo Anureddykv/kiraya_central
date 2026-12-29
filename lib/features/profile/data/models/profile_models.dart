@@ -103,13 +103,17 @@ class ListingQuota {
           ? 'Free: you have used $used of $limit free listings'
           : 'You have used your $limit free listings. This one costs ₹$feeInr and goes live once paid.';
 
-  factory ListingQuota.fromJson(Map<String, dynamic> j) => ListingQuota(
-        used: (j['used'] as num?)?.toInt() ?? 0,
-        limit: (j['limit'] as num?)?.toInt() ?? 0,
-        unlimited: j['unlimited'] == true,
-        canPublishFree: j['canPublishFree'] == true,
-        feeInr: (j['feeInr'] as num?)?.toInt() ?? 0,
-      );
+  factory ListingQuota.fromJson(Map<String, dynamic> j) {
+    final rawLimit = (j['limit'] as num?)?.toInt() ?? 3;
+    final limit = rawLimit < 3 ? 3 : rawLimit;
+    return ListingQuota(
+      used: (j['used'] as num?)?.toInt() ?? 0,
+      limit: limit,
+      unlimited: j['unlimited'] == true,
+      canPublishFree: j['canPublishFree'] == true,
+      feeInr: (j['feeInr'] as num?)?.toInt() ?? 400,
+    );
+  }
 }
 
 /// Someone asking to see one of my homes.
