@@ -70,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: () async {
                 final emailVal = emailController.text.trim();
                 if (!Validators.isValidEmail(emailVal)) {
-                  showTopNotification(context, 'Please enter a valid email address');
+                  showTopError(context, 'Please enter a valid email address');
                   return;
                 }
                 Navigator.of(dialogCtx).pop();
@@ -83,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     isError: false,
                   );
                 } else if (auth.errorMessage.value != null) {
-                  showTopNotification(context, auth.errorMessage.value!);
+                  showTopError(context, auth.errorMessage.value!);
                 }
               },
             ),
@@ -204,14 +204,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 final passVal = auth.password.value;
 
                                 if (!Validators.isValidEmail(emailVal)) {
-                                  showTopNotification(
+                                  showTopError(
                                     context,
                                     'Please enter a valid email address',
                                   );
                                   return;
                                 }
                                 if (passVal.isEmpty) {
-                                  showTopNotification(
+                                  showTopError(
                                     context,
                                     'Please enter your password',
                                   );
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 if (success) {
                                   continueAfterSignIn(context);
                                 } else if (auth.errorMessage.value != null) {
-                                  showTopNotification(
+                                  showTopError(
                                     context,
                                     auth.errorMessage.value!,
                                   );
@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 if (success) {
                                   continueAfterSignIn(context);
                                 } else if (auth.errorMessage.value != null) {
-                                  showTopNotification(
+                                  showTopError(
                                     context,
                                     auth.errorMessage.value!,
                                   );

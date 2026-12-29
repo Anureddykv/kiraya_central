@@ -52,6 +52,13 @@ class PropertySearchController extends GetxController {
   final budgetRange = const RangeValues(5, 100).obs;
   final selectedFurnishing = RxnString();
   final selectedBathrooms = RxnString();
+  final selectedRadius = '25 km'.obs;
+  static const radiusOptions = ['5 km', '10 km', '25 km', '50 km'];
+
+  void setRadius(String r) {
+    selectedRadius.value = r;
+    fetchResults(reset: true);
+  }
 
   final sortBy = SearchSortOption.newest.obs;
   final isMapView = false.obs;

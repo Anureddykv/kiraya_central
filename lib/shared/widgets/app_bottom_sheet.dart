@@ -159,6 +159,22 @@ Future<void> showSearchFiltersSheet(BuildContext context) {
                             ),
                         ],
                       ),
+                      const SizedBox(height: 20),
+                      Text('Distance / Radius', style: AppTextStyles.medium14),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final r in PropertySearchController.radiusOptions)
+                            _filterChip(
+                              label: r,
+                              selected: search.selectedRadius.value == r,
+                              isAndroid: isAndroid,
+                              onTap: () => search.setRadius(r),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

@@ -44,19 +44,28 @@ class HomeScreen extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 16,
-                            color: AppColors.ink,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            controller.selectedCity.value,
-                            style: AppTextStyles.title.copyWith(fontSize: 16),
-                          ),
-                        ],
+                      GestureDetector(
+                        onTap: () => _showCityPicker(context, controller),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 16,
+                              color: AppColors.ink,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              controller.selectedCity.value,
+                              style: AppTextStyles.title.copyWith(fontSize: 16),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.keyboard_arrow_down,
+                              size: 18,
+                              color: AppColors.ink,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -466,6 +475,42 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showCityPicker(BuildContext context, HomeController home) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Select City', style: AppTextStyles.h2),
+                const SizedBox(height: 16),
+                for (final city in ['Hyderabad', 'Bengaluru', 'Mumbai', 'Pune'])
+                  ListTile(
+                    title: Text(city, style: AppTextStyles.body14),
+                    trailing: home.selectedCity.value == city
+                        ? const Icon(Icons.check, color: AppColors.ink)
+                        : null,
+                    onTap: () {
+                      home.selectCity(city);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
