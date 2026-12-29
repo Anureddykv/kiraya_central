@@ -12,8 +12,37 @@ import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
 import 'package:kiraya_central/shared/widgets/app_bottom_sheet.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
-class PropertyMapScreen extends StatelessWidget {
+class PropertyMapScreen extends StatefulWidget {
   const PropertyMapScreen({super.key});
+
+  @override
+  State<PropertyMapScreen> createState() => _PropertyMapScreenState();
+}
+
+class _PropertyMapScreenState extends State<PropertyMapScreen> {
+  GoogleMapController? _mapController;
+
+  void _fitMarkers(Set<Marker> markers) {
+    if (_mapController == null || markers.isEmpty) return;
+    double minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0;
+    for (final m in markers) {
+      if (m.position.latitude < minLat) minLat = m.position.latitude;
+      if (m.position.latitude > maxLat) maxLat = m.position.latitude;
+      if (m.position.longitude < minLng) minLng = m.position.longitude;
+      if (m.position.longitude > maxLng) maxLng = m.position.longitude;
+    }
+    try {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(minLat - 0.02, minLng - 0.02),
+            northeast: LatLng(maxLat + 0.02, maxLng + 0.02),
+          ),
+          64,
+        ),
+      );
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +94,12 @@ class PropertyMapScreen extends StatelessWidget {
           final centerLng = coordCount > 0 ? sumLng / coordCount : 78.4867;
           final initialCenter = LatLng(centerLat, centerLng);
           final pinnedCount = markers.length;
+
+          if (markers.isNotEmpty && _mapController != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _fitMarkers(markers);
+            });
+          }
 
           return Column(
             children: [
@@ -241,6 +276,12 @@ class PropertyMapScreen extends StatelessWidget {
                       myLocationEnabled: false,
                       myLocationButtonEnabled: false,
                       zoomControlsEnabled: true,
+                      onMapCreated: (controller) {
+                        _mapController = controller;
+                        if (markers.isNotEmpty) {
+                          _fitMarkers(markers);
+                        }
+                      },
                     ),
                     if (selectedListing.value != null)
                       Positioned(
