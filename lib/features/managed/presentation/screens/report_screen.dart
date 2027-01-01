@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:kiraya_central/core/services/private_files.dart' show fileUrl;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -7,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/network/api_client.dart';
+import 'package:kiraya_central/core/services/private_files.dart';
 import 'package:kiraya_central/features/managed/data/models/managed_models.dart';
 import 'package:kiraya_central/features/managed/data/models/report_sections.dart';
 import 'package:kiraya_central/features/managed/data/repositories/managed_repository_impl.dart';
@@ -29,40 +29,40 @@ class ReportScreen extends StatelessWidget {
     final file = File('${folder.path}/Inspection-Report-${report.propertyTitle.replaceAll(RegExp(r'[^\w\-]'), '_')}.txt');
 
     final buffer = StringBuffer();
-    buffer.writeln('╔════════════════════════════════════════════════════╗');
-    buffer.writeln('║               KIRAYA CENTRAL PROPERTY              ║');
-    buffer.writeln('║              OFFICIAL INSPECTION REPORT            ║');
-    buffer.writeln('╚════════════════════════════════════════════════════╝\n');
+    buffer.writeln('==================================================');
+    buffer.writeln('             KIRAYA CENTRAL PROPERTY              ');
+    buffer.writeln('            OFFICIAL INSPECTION REPORT            ');
+    buffer.writeln('==================================================\n');
 
-    buffer.writeln(' REPORT DETAILS');
-    buffer.writeln(' ────────────────────────────────────────────────────');
-    buffer.writeln(' • Report Title   : ${report.title}');
-    buffer.writeln(' • Property       : ${report.propertyTitle}');
+    buffer.writeln('PROPERTY INFORMATION');
+    buffer.writeln('--------------------------------------------------');
+    buffer.writeln('Report Title    : ${report.title}');
+    buffer.writeln('Property        : ${report.propertyTitle}');
     if (report.address.isNotEmpty) {
-      buffer.writeln(' • Address        : ${report.address}');
+      buffer.writeln('Location Address: ${report.address}');
     }
     if (report.sharedOn.isNotEmpty) {
-      buffer.writeln(' • Inspection Date: ${report.sharedOn}');
+      buffer.writeln('Inspection Date : ${report.sharedOn}');
     }
-    buffer.writeln('─────────────────────────────────────────────────────\n');
+    buffer.writeln('--------------------------------------------------\n');
 
     for (final section in reportSections(report.kind, report.data)) {
-      buffer.writeln(' [ ${section.title.toUpperCase()} ]');
-      buffer.writeln(' ───────────────────────────────────────────────────');
+      buffer.writeln('SECTION: ${section.title.toUpperCase()}');
+      buffer.writeln('--------------------------------------------------');
       for (final row in section.rows) {
-        final label = row.$1.padRight(24);
-        buffer.writeln('   $label: ${row.$2}');
+        final label = row.$1.padRight(22);
+        buffer.writeln('  • $label : ${row.$2}');
       }
       if (section.text.isNotEmpty) {
-        buffer.writeln('   Notes: ${section.text}');
+        buffer.writeln('  • Notes                : ${section.text}');
       }
       buffer.writeln('');
     }
 
-    buffer.writeln('─────────────────────────────────────────────────────');
-    buffer.writeln(' Certified & Verified by Kiraya Central Management');
-    buffer.writeln(' Support: support@kirayacentral.com');
-    buffer.writeln('=====================================================');
+    buffer.writeln('==================================================');
+    buffer.writeln('  Verified & Certified by Kiraya Central Property');
+    buffer.writeln('  Support Contact: support@kirayacentral.com');
+    buffer.writeln('==================================================');
 
     await file.writeAsString(buffer.toString());
     return file.path;
