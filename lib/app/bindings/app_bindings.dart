@@ -35,6 +35,6 @@ class AppBindings extends Bindings {
       () => PropertyListingController(),
       fenix: true,
     );
-    Get.lazyPut<ServicesController>(() => ServicesController(), fenix: true);
+    Get.put<ServicesController>(ServicesController(), permanent: true);
   }
 }
