@@ -20,30 +20,34 @@ const _extensions = {
   'application/pdf': '.pdf',
 };
 
-/// Downloads a file only its owner may see, then opens it in the phone's own
-/// viewer. [name] gets its ending from the file's type when it has none.
-/// Returns what went wrong, or null.
+/// Downloads a file only its owner may see, then saves it to Downloads and opens it.
 Future<String?> openPrivateFile(String path, {required String name}) async {
   if (path.trim().isEmpty) {
     return 'No file attached to this document or report.';
   }
   try {
-    final folder = Directory('${(await getTemporaryDirectory()).path}/opened');
-    // One at a time: private papers should not pile up on the phone.
-    if (folder.existsSync()) folder.deleteSync(recursive: true);
-    folder.createSync();
-    // The name comes from whoever uploaded the file, so it must not carry a path.
-    var file = '${folder.path}/${name.replaceAll(RegExp(r'[^\w.\- ]'), '_')}';
+    Directory? downloadDir;
+    if (Platform.isAndroid) {
+      downloadDir = Directory('/storage/emulated/0/Download');
+    } else {
+      downloadDir = await getDownloadsDirectory();
+    }
+    final targetDir = (downloadDir != null && downloadDir.existsSync()) ? downloadDir : await getTemporaryDirectory();
+
+    var fileName = name.replaceAll(RegExp(r'[^\w.\- ]'), '_');
+    if (!fileName.contains('.')) fileName += '.pdf';
+    final file = File('${targetDir.path}/$fileName');
+
     await ApiClient.instance.download(fileUrl(path), (mime) {
-      if (!name.contains('.')) file += _extensions[mime] ?? '';
-      return file;
+      if (!fileName.contains('.')) {
+        fileName = '${fileName.split('.').first}${_extensions[mime] ?? '.pdf'}';
+      }
+      return '${targetDir.path}/$fileName';
     });
-    return switch ((await OpenFilex.open(file)).type) {
-      ResultType.done => null,
-      ResultType.noAppToOpen => 'This phone has no app that opens this kind of file.',
-      _ => 'Could not open the file.',
-    };
+
+    await OpenFilex.open(file.path);
+    return null;
   } catch (e) {
-    return messageFor(e, fallback: 'Could not open the file. Please try again.');
+    return messageFor(e, fallback: 'Could not download the file. Please try again.');
   }
 }
