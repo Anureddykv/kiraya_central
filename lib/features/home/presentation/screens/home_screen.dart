@@ -83,23 +83,29 @@ class HomeScreen extends StatelessWidget {
                               children: [
                                 const Icon(
                                   Icons.location_on_outlined,
-                                  size: 16,
-                                  color: AppColors.ink,
+                                  size: 15,
+                                  color: AppColors.muted,
                                 ),
-                                const SizedBox(width: 4),
-                                GestureDetector(
-                                  onTap: () => _showCityPicker(context, controller),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        controller.selectedCity.value,
-                                        style: AppTextStyles.title.copyWith(fontSize: 16),
-                                      ),
-                                      const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.ink),
-                                    ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    controller.selectedCity.value,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.muted14,
                                   ),
                                 ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  size: 14,
+                                  color: AppColors.muted,
+                                ),
                               ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Find your home',
+                              style: AppTextStyles.h1.copyWith(height: 28.8 / 24),
                             ),
                           ],
                         ),
@@ -108,58 +114,73 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: GestureDetector(
-                  onTap: () => context.push(RoutePaths.search),
+                  onTap: () => context.go(RoutePaths.search),
                   child: Container(
-                    height: 44,
+                    height: 52,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: isAndroid
+                          ? AppColors.photoFallback
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(
                         isAndroid ? AppRadius.full : AppRadius.md,
                       ),
-                      border: Border.all(color: AppColors.border),
+                      border: isAndroid
+                          ? null
+                          : Border.all(color: AppColors.border),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.search, size: 18, color: AppColors.muted),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppStrings.searchHint,
-                          style: AppTextStyles.muted14,
+                        const Icon(Icons.search,
+                            size: 18, color: AppColors.muted),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppStrings.searchHint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.muted14,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: isAndroid
                     ? Container(
-                        height: 40,
-                        padding: const EdgeInsets.all(3),
+                        height: 44,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: AppColors.focusBorder),
                         ),
                         child: Row(
                           children: [
-                            _androidSeg(AppStrings.rent, rent,
-                                () => controller.setRentMode(true),
-                                isLeft: true),
-                            _androidSeg(AppStrings.buy, !rent,
-                                () => controller.setRentMode(false),
-                                isLeft: false),
+                            _androidSeg(
+                              AppStrings.rent,
+                              rent,
+                              () => controller.setRentMode(true),
+                              isLeft: true,
+                            ),
+                            Container(width: 1, color: AppColors.focusBorder),
+                            _androidSeg(
+                              AppStrings.buy,
+                              !rent,
+                              () => controller.setRentMode(false),
+                              isLeft: false,
+                            ),
                           ],
                         ),
                       )
                     : Container(
-                        height: 40,
-                        padding: const EdgeInsets.all(3),
+                        height: 48,
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: AppColors.photoFallback,
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -217,26 +238,59 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              // High-Attention Services Banner & Carousel
-              SectionHeader(
-                title: 'Professional Services',
-                onSeeAll: () => context.push(RoutePaths.services),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 96,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _serviceCard(context, Icons.apartment, 'Property Management', 'End-to-end tenant & rent care', RoutePaths.propertyManagement),
-                    const SizedBox(width: 12),
-                    _serviceCard(context, Icons.verified_user_outlined, 'Tenant Verification', 'Police & background checks', RoutePaths.services),
-                    const SizedBox(width: 12),
-                    _serviceCard(context, Icons.description_outlined, 'Rental Agreements', 'Legally vetted e-stamp agreements', RoutePaths.services),
-                    const SizedBox(width: 12),
-                    _serviceCard(context, Icons.analytics_outlined, 'Rent Estimate', 'AI monthly rent predictor', RoutePaths.rentEstimate),
-                  ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GestureDetector(
+                  onTap: () => context.push(RoutePaths.services),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF0D151C), Color(0xFF1E293B)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 4)),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.room_service_outlined, color: Colors.white, size: 22),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Professional Property Services',
+                                style: AppTextStyles.medium14.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Property management, agreements & more',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.white),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -328,6 +382,36 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
               ),
+              SectionHeader(
+                title: 'Our services',
+                onSeeAll: () => context.push(RoutePaths.services),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _service(context, Icons.apartment, AppStrings.propertyManagement),
+                      const SizedBox(width: 8),
+                      _service(
+                        context,
+                        Icons.verified_user_outlined,
+                        AppStrings.tenantVerification,
+                      ),
+                      const SizedBox(width: 8),
+                      _service(
+                        context,
+                        Icons.description_outlined,
+                        AppStrings.rentalAgreementsTitle,
+                      ),
+                      const SizedBox(width: 8),
+                      _service(context, Icons.public, AppStrings.nriServices),
+                    ],
+                  ),
+                ),
+              ),
             ],
           );
         }),
@@ -341,62 +425,6 @@ class HomeScreen extends StatelessWidget {
     context.push(RoutePaths.searchResults);
   }
 
-  Widget _serviceCard(BuildContext context, IconData icon, String title, String subtitle, String route) {
-    return GestureDetector(
-      onTap: () {
-        final services = findOrPutController(() => ServicesController());
-        services.selectService(title);
-        context.push(route);
-      },
-      child: Container(
-        width: 210,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border),
-          boxShadow: const [
-            BoxShadow(color: Color(0x11000000), blurRadius: 6, offset: Offset(0, 2)),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(icon, size: 22, color: AppColors.ink),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w700, fontSize: 13),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.muted, fontSize: 10.5),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _androidSeg(
     String label,
     bool selected,
@@ -405,9 +433,7 @@ class HomeScreen extends StatelessWidget {
   }) {
     return Expanded(
       child: GestureDetector(
-        onTap: () {
-          onTap();
-        },
+        onTap: onTap,
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -463,6 +489,45 @@ class HomeScreen extends StatelessWidget {
             style: AppTextStyles.medium14.copyWith(
               color: selected ? AppColors.ink : AppColors.muted,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _service(BuildContext context, IconData icon, String label) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          final services = findOrPutController(() => ServicesController());
+          services.selectService(label);
+          if (label == AppStrings.rentEstimate) {
+            context.push(RoutePaths.rentEstimate);
+          } else {
+            context.push(RoutePaths.propertyManagement);
+          }
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 92),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: AppColors.ink),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.serviceLabel,
+              ),
+            ],
           ),
         ),
       ),
