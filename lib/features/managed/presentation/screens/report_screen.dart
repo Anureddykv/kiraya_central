@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/app/theme/app_text_styles.dart';
 import 'package:kiraya_central/core/network/api_client.dart';
@@ -36,17 +39,48 @@ class ReportScreen extends StatelessWidget {
                 Text('Shared on ${report.sharedOn}', style: AppTextStyles.caption),
               ],
               const SizedBox(height: 16),
-              AppButton(
-                label: 'Download report',
-                icon: Icons.download_outlined,
-                variant: AppButtonVariant.outline,
-                onPressed: () async {
-                  final fileUrlToOpen = report.photos.isNotEmpty ? report.photos.first.url : '';
-                  final problem = await openPrivateFile(fileUrlToOpen, name: 'report-$id');
-                  if (problem != null && context.mounted) {
-                    showTopError(context, problem);
-                  }
-                },
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: 'Download',
+                      icon: Icons.download_outlined,
+                      variant: AppButtonVariant.outline,
+                      onPressed: () async {
+                        final fileUrlToOpen = report.photos.isNotEmpty ? report.photos.first.url : '';
+                        final problem = await openPrivateFile(fileUrlToOpen, name: 'report-$id');
+                        if (problem != null && context.mounted) {
+                          showTopError(context, problem);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppButton(
+                      label: 'Share',
+                      icon: Icons.share_outlined,
+                      variant: AppButtonVariant.outline,
+                      onPressed: () async {
+                        final fileUrlToOpen = report.photos.isNotEmpty ? report.photos.first.url : '';
+                        if (fileUrlToOpen.isEmpty) {
+                          showTopError(context, 'No file available to share.');
+                          return;
+                        }
+                        try {
+                          final folder = Directory('${(await getTemporaryDirectory()).path}/shared');
+                          if (!folder.existsSync()) folder.createSync(recursive: true);
+                          final filePath = '${folder.path}/report-$id.pdf';
+                          await ApiClient.instance.download(fileUrl(fileUrlToOpen), (_) => filePath);
+                          // ignore: deprecated_member_use
+                          await Share.shareXFiles([XFile(filePath)], text: 'Inspection Report: ${report.title}');
+                        } catch (e) {
+                          if (context.mounted) showTopError(context, 'Could not share the report.');
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
               for (final section in reportSections(report.kind, report.data)) ...[
                 const SizedBox(height: 24),
