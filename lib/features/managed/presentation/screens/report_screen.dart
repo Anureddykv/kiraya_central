@@ -89,9 +89,15 @@ class ReportScreen extends StatelessWidget {
       ),
     );
 
-    final folder = Directory('${(await getTemporaryDirectory()).path}/reports');
-    if (!folder.existsSync()) folder.createSync(recursive: true);
-    final file = File('${folder.path}/Inspection-Report-${report.propertyTitle.replaceAll(RegExp(r'[^\w\-]'), '_')}.pdf');
+    Directory? downloadDir;
+    if (Platform.isAndroid) {
+      downloadDir = Directory('/storage/emulated/0/Download');
+    } else {
+      downloadDir = await getDownloadsDirectory();
+    }
+    final targetDir = (downloadDir != null && downloadDir.existsSync()) ? downloadDir : await getTemporaryDirectory();
+    final fileName = 'Inspection-Report-${report.propertyTitle.replaceAll(RegExp(r'[^\w\-]'), '_')}.pdf';
+    final file = File('${targetDir.path}/$fileName');
     await file.writeAsBytes(await pdf.save());
     return file.path;
   }
@@ -135,6 +141,9 @@ class ReportScreen extends StatelessWidget {
                             filePath = await _generateLocalPdfReport(report, id);
                           }
                           await OpenFilex.open(filePath);
+                          if (context.mounted) {
+                            showTopNotification(context, 'PDF saved to Downloads folder');
+                          }
                         } catch (e) {
                           if (context.mounted) showTopError(context, 'Could not open the PDF.');
                         }
