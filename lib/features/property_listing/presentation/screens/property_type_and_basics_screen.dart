@@ -7,6 +7,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/property_listing/domain/entities/property_draft.dart';
 import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
 import 'package:kiraya_central/features/property_listing/presentation/widgets/listing_wizard_scaffold.dart';
+import 'package:kiraya_central/shared/widgets/app_dropdown.dart';
 import 'package:kiraya_central/shared/widgets/app_text_field.dart';
 
 class PropertyTypeAndBasicsScreen extends StatelessWidget {
@@ -68,38 +69,19 @@ class PropertyTypeAndBasicsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Text('Property type', style: AppTextStyles.medium14),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in PropertyDraft.propertyTypes.keys)
-                  SelectChip(
-                    label: t,
-                    isPill: true,
-                    selected: draft.propertyType == t,
-                    onTap: () =>
-                        controller.edit((d) => d.copyWith(propertyType: t)),
-                  ),
-              ],
+            AppDropdown(
+              label: 'Property type',
+              value: draft.propertyType,
+              options: PropertyDraft.propertyTypes.keys.toList(),
+              onChanged: (v) => controller.edit((d) => d.copyWith(propertyType: v)),
             ),
             if (!draft.isPlot) ...[
               const SizedBox(height: 20),
-              Text('BHK', style: AppTextStyles.medium14),
-              const SizedBox(height: 8),
-              Row(
-                spacing: 8,
-                children: [
-                  for (final n in PropertyDraft.bhkOptions.keys)
-                    Expanded(
-                      child: SelectChip(
-                        label: n,
-                        selected: draft.bhk == n,
-                        onTap: () => controller.edit((d) => d.copyWith(bhk: n)),
-                      ),
-                    ),
-                ],
+              AppDropdown(
+                label: 'BHK',
+                value: draft.bhk,
+                options: PropertyDraft.bhkOptions.keys.toList(),
+                onChanged: (v) => controller.edit((d) => d.copyWith(bhk: v)),
               ),
             ],
           ],
