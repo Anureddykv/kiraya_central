@@ -120,7 +120,7 @@ class UserProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
-             /* const SizedBox(height: 24),
+              const SizedBox(height: 24),
               AccountSettingsSection(
                 title: 'Settings',
                 children: [
@@ -168,14 +168,14 @@ class UserProfileScreen extends StatelessWidget {
                           constraints: const BoxConstraints(minWidth: 48, minHeight: 32),
                           children: const [
                             Text('IOS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            Text('ANDROID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            Text('   ANDROID   ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ],
                         ),
                       ],
                     ),
                   ),
                 ],
-              ),*/
+              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
