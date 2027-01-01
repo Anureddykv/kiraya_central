@@ -10,6 +10,7 @@ import 'package:kiraya_central/features/managed/presentation/widgets/property_pa
 import 'package:kiraya_central/features/managed/presentation/widgets/report_rows.dart';
 import 'package:kiraya_central/shared/widgets/app_app_bar.dart';
 import 'package:kiraya_central/shared/widgets/app_button.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 import 'package:kiraya_central/shared/widgets/loaded_view.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,6 +31,7 @@ class ManagedPropertyScreen extends StatelessWidget {
           await repository.getProperty(id),
           await repository.getPapers('watch', id),
         ),
+        loadingWidget: const _ManagedPropertySkeleton(),
         builder: (context, loaded) {
           final (details, (reports, documents)) = loaded;
           final p = details.property;
@@ -102,6 +104,66 @@ class ManagedPropertyScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _ManagedPropertySkeleton extends StatelessWidget {
+  const _ManagedPropertySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+      children: [
+        ShimmerLoading(
+          child: Container(
+            height: 28,
+            width: 220,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ShimmerLoading(
+          child: Container(
+            height: 16,
+            width: 160,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          ),
+        ),
+        const SizedBox(height: 20),
+        ShimmerLoading(
+          child: Container(
+            height: 140,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
+          ),
+        ),
+        const SizedBox(height: 24),
+        ShimmerLoading(
+          child: Container(
+            height: 24,
+            width: 180,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 3,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 0.8,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (int i = 0; i < 6; i++)
+              ShimmerLoading(
+                child: Container(
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.sm)),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

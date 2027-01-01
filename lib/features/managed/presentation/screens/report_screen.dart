@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -89,13 +88,7 @@ class ReportScreen extends StatelessWidget {
       ),
     );
 
-    Directory? downloadDir;
-    if (Platform.isAndroid) {
-      downloadDir = Directory('/storage/emulated/0/Download');
-    } else {
-      downloadDir = await getDownloadsDirectory();
-    }
-    final targetDir = (downloadDir != null && downloadDir.existsSync()) ? downloadDir : await getTemporaryDirectory();
+    final targetDir = await getDownloadsDirectory() ?? await getTemporaryDirectory();
     final fileName = 'Inspection-Report-${report.propertyTitle.replaceAll(RegExp(r'[^\w\-]'), '_')}.pdf';
     final file = File('${targetDir.path}/$fileName');
     await file.writeAsBytes(await pdf.save());
@@ -129,23 +122,19 @@ class ReportScreen extends StatelessWidget {
                       variant: AppButtonVariant.outline,
                       onPressed: () async {
                         try {
-                          String filePath;
                           if (report.photos.isNotEmpty) {
                             final fileUrlToOpen = report.photos.first.url;
-                            final folder = Directory('${(await getTemporaryDirectory()).path}/opened');
-                            if (folder.existsSync()) folder.deleteSync(recursive: true);
-                            folder.createSync();
-                            filePath = '${folder.path}/report-$id.pdf';
+                            final targetDir = await getDownloadsDirectory() ?? await getTemporaryDirectory();
+                            final filePath = '${targetDir.path}/Inspection-Report-$id.pdf';
                             await ApiClient.instance.download(fileUrl(fileUrlToOpen), (_) => filePath);
                           } else {
-                            filePath = await _generateLocalPdfReport(report, id);
+                            await _generateLocalPdfReport(report, id);
                           }
-                          await OpenFilex.open(filePath);
                           if (context.mounted) {
-                            showTopNotification(context, 'PDF saved to Downloads folder');
+                            showTopNotification(context, 'PDF downloaded successfully to Downloads folder!');
                           }
                         } catch (e) {
-                          if (context.mounted) showTopError(context, 'Could not open the PDF.');
+                          if (context.mounted) showTopError(context, 'Could not download the PDF.');
                         }
                       },
                     ),
@@ -161,9 +150,8 @@ class ReportScreen extends StatelessWidget {
                           String filePath;
                           if (report.photos.isNotEmpty) {
                             final fileUrlToOpen = report.photos.first.url;
-                            final folder = Directory('${(await getTemporaryDirectory()).path}/shared');
-                            if (!folder.existsSync()) folder.createSync(recursive: true);
-                            filePath = '${folder.path}/report-$id.pdf';
+                            final targetDir = await getDownloadsDirectory() ?? await getTemporaryDirectory();
+                            filePath = '${targetDir.path}/Inspection-Report-$id.pdf';
                             await ApiClient.instance.download(fileUrl(fileUrlToOpen), (_) => filePath);
                           } else {
                             filePath = await _generateLocalPdfReport(report, id);
