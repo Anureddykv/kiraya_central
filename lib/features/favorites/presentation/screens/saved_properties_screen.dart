@@ -9,6 +9,7 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/favorites/presentation/controllers/favorites_controller.dart';
 import 'package:kiraya_central/shared/widgets/app_empty_state.dart';
 import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 import 'package:kiraya_central/shared/widgets/listing_cards.dart';
 
 class SavedPropertiesScreen extends StatelessWidget {
@@ -35,7 +36,16 @@ class SavedPropertiesScreen extends StatelessWidget {
                   ),
                   Expanded(
                     child: favorites.isLoading.value
-                        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                        ? Column(
+                            children: const [
+                              SizedBox(height: 16),
+                              CompactListingRowSkeleton(),
+                              SizedBox(height: 12),
+                              CompactListingRowSkeleton(),
+                              SizedBox(height: 12),
+                              CompactListingRowSkeleton(),
+                            ],
+                          )
                         : favorites.hasError.value
                             ? AppErrorWidget(onRetry: favorites.load)
                             : AppEmptyState(
