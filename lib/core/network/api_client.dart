@@ -127,7 +127,11 @@ class ApiClient {
 
   /// Saves the answer to a file, named by [savePath] once its type is known.
   Future<void> download(String path, String Function(String? mime) savePath) =>
-      _dio.download(path, (Headers h) => savePath(h.value(Headers.contentTypeHeader)));
+      _dio.download(
+        path,
+        (Headers h) => savePath(h.value(Headers.contentTypeHeader)),
+        options: Options(headers: authHeaders),
+      );
 
   Future<Response<T>> delete<T>(
     String path, {
