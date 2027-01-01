@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kiraya_central/app/theme/app_colors.dart';
 import 'package:kiraya_central/core/errors/error_handler.dart';
 import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
+import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 
-/// A page that is one call to the server: a spinner, then [builder], or what
+/// A page that is one call to the server: a shimmer placeholder, then [builder], or what
 /// went wrong with a retry. Pulling down loads it again, so [builder] must
 /// return something that scrolls.
 class LoadedView<T> extends StatefulWidget {
@@ -38,7 +40,54 @@ class _LoadedViewState<T> extends State<LoadedView<T>> {
               onRetry: _reload,
             );
           }
-          if (!answer.hasData) return const Center(child: CircularProgressIndicator());
+          if (!answer.hasData) {
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const SizedBox(height: 20),
+                ShimmerLoading(
+                  child: Container(
+                    height: 28,
+                    width: 200,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ShimmerLoading(
+                  child: Container(
+                    height: 180,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ShimmerLoading(
+                  child: Container(
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ShimmerLoading(
+                  child: Container(
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
           return RefreshIndicator(
             onRefresh: _reload,
             child: widget.builder(context, answer.data as T),
