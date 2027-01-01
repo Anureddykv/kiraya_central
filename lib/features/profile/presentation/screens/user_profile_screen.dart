@@ -106,9 +106,21 @@ class UserProfileScreen extends StatelessWidget {
                     label: AppStrings.managedProperties,
                     onTap: () => context.push(RoutePaths.managedProperties),
                   ),
+                  ProfileMenuItem(
+                    label: AppStrings.helpAndContact,
+                    onTap: () => showContactSheet(context),
+                  ),
+                  ProfileMenuItem(
+                    label: AppStrings.termsOfUse,
+                    onTap: () => openWebsite('/terms'),
+                  ),
+                  ProfileMenuItem(
+                    label: AppStrings.privacyPolicy,
+                    onTap: () => openWebsite('/privacy'),
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
+             /* const SizedBox(height: 24),
               AccountSettingsSection(
                 title: 'Settings',
                 children: [
@@ -119,7 +131,7 @@ class UserProfileScreen extends StatelessWidget {
                         Text('Notifications', style: AppTextStyles.body14),
                         const Spacer(),
                         Obx(
-                          () => Switch(
+                              () => Switch(
                             value: profile.notificationsEnabled.value,
                             onChanged: profile.toggleNotifications,
                             activeThumbColor: AppColors.ink,
@@ -128,7 +140,6 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Row(
@@ -139,7 +150,6 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Row(
@@ -165,29 +175,7 @@ class UserProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 24),
-              AccountSettingsSection(
-                title: '',
-                children: [
-                  ProfileMenuItem(
-                    label: AppStrings.managedProperties,
-                    onTap: () => context.push(RoutePaths.managedProperties),
-                  ),
-                  ProfileMenuItem(
-                    label: AppStrings.helpAndContact,
-                    onTap: () => showContactSheet(context),
-                  ),
-                  ProfileMenuItem(
-                    label: AppStrings.termsOfUse,
-                    onTap: () => openWebsite('/terms'),
-                  ),
-                  ProfileMenuItem(
-                    label: AppStrings.privacyPolicy,
-                    onTap: () => openWebsite('/privacy'),
-                  ),
-                ],
-              ),
+              ),*/
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
