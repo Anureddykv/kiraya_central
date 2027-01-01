@@ -17,12 +17,16 @@ const _extensions = {
   'video/mp4': '.mp4',
   'video/quicktime': '.mov',
   'video/webm': '.webm',
+  'application/pdf': '.pdf',
 };
 
 /// Downloads a file only its owner may see, then opens it in the phone's own
 /// viewer. [name] gets its ending from the file's type when it has none.
 /// Returns what went wrong, or null.
 Future<String?> openPrivateFile(String path, {required String name}) async {
+  if (path.trim().isEmpty) {
+    return 'No file attached to this document or report.';
+  }
   try {
     final folder = Directory('${(await getTemporaryDirectory()).path}/opened');
     // One at a time: private papers should not pile up on the phone.
