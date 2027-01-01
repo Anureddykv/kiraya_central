@@ -55,7 +55,7 @@ class PropertyTypeAndBasicsScreen extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                       decoration: BoxDecoration(
                         color: draft.isRent ? AppColors.surface : AppColors.background,
                         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -106,7 +106,7 @@ class PropertyTypeAndBasicsScreen extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                       decoration: BoxDecoration(
                         color: !draft.isRent ? AppColors.surface : AppColors.background,
                         borderRadius: BorderRadius.circular(AppRadius.md),

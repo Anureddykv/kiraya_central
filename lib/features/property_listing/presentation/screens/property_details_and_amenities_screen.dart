@@ -179,40 +179,43 @@ class _AmenitiesDropdown extends StatelessWidget {
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            padding: EdgeInsets.fromLTRB(16, 20, 16, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
             child: SizedBox(
               height: 420,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('Select Amenities', style: AppTextStyles.h2),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.ink)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: ListView(
+              child: Obx(() {
+                final currentDraft = controller.draft.value;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        for (final a in controller.amenities)
-                          CheckboxListTile(
-                            title: Text(a.name, style: AppTextStyles.body14),
-                            value: draft.amenityIds.contains(a.id),
-                            activeColor: AppColors.ink,
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            onChanged: (_) => controller.toggleAmenity(a.id),
-                          ),
+                        Text('Select Amenities', style: AppTextStyles.h2),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.ink)),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final a in controller.amenities)
+                            CheckboxListTile(
+                              title: Text(a.name, style: AppTextStyles.body14),
+                              value: currentDraft.amenityIds.contains(a.id),
+                              activeColor: AppColors.ink,
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              onChanged: (_) => controller.toggleAmenity(a.id),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }),
             ),
           ),
         );
