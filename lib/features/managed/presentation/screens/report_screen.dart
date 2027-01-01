@@ -8,7 +8,9 @@ import 'package:kiraya_central/features/managed/data/repositories/managed_reposi
 import 'package:kiraya_central/features/managed/presentation/widgets/private_file_tap.dart';
 import 'package:kiraya_central/features/managed/presentation/widgets/report_rows.dart';
 import 'package:kiraya_central/shared/widgets/app_app_bar.dart';
+import 'package:kiraya_central/shared/widgets/app_button.dart';
 import 'package:kiraya_central/shared/widgets/app_network_image.dart';
+import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
 import 'package:kiraya_central/shared/widgets/loaded_view.dart';
 
 class ReportScreen extends StatelessWidget {
@@ -33,6 +35,19 @@ class ReportScreen extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text('Shared on ${report.sharedOn}', style: AppTextStyles.caption),
               ],
+              const SizedBox(height: 16),
+              AppButton(
+                label: 'Download report',
+                icon: Icons.download_outlined,
+                variant: AppButtonVariant.outline,
+                onPressed: () async {
+                  final fileUrlToOpen = report.photos.isNotEmpty ? report.photos.first.url : '';
+                  final problem = await openPrivateFile(fileUrlToOpen, name: 'report-$id');
+                  if (problem != null && context.mounted) {
+                    showTopError(context, problem);
+                  }
+                },
+              ),
               for (final section in reportSections(report.kind, report.data)) ...[
                 const SizedBox(height: 24),
                 Text(section.title, style: AppTextStyles.h3),
