@@ -63,101 +63,12 @@ class GuestProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             AccountSettingsSection(
-              title: 'Settings',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      Text('Notifications', style: AppTextStyles.body14),
-                      const Spacer(),
-                      Obx(
-                        () => Switch(
-                          value: profile.notificationsEnabled.value,
-                          onChanged: profile.toggleNotifications,
-                          activeThumbColor: AppColors.surface,
-                          activeTrackColor: AppColors.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  child: Row(
-                    children: [
-                      Text('Language', style: AppTextStyles.body14),
-                      const Spacer(),
-                      Text(profile.language.value, style: AppTextStyles.muted14),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      Text('Prototype platform', style: AppTextStyles.body14),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(AppRadius.full),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            GestureDetector(
-                              onTap: () => profile.setPrototypePlatform('ios'),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: profile.isIosPlatform ? AppColors.ink : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(AppRadius.full),
-                                ),
-                                child: Text(
-                                  'IOS',
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: profile.isIosPlatform ? AppColors.surface : AppColors.ink,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => profile.setPrototypePlatform('android'),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: profile.isAndroidPlatform ? AppColors.ink : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(AppRadius.full),
-                                ),
-                                child: Text(
-                                  'ANDROID',
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: profile.isAndroidPlatform ? AppColors.surface : AppColors.ink,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            AccountSettingsSection(
               title: '',
               children: [
+                ProfileMenuItem(
+                  label: AppStrings.managedProperties,
+                  onTap: () => context.push(RoutePaths.managedProperties),
+                ),
                 ProfileMenuItem(
                   label: AppStrings.helpAndContact,
                   onTap: () => showContactSheet(context),
@@ -169,6 +80,62 @@ class GuestProfileScreen extends StatelessWidget {
                 ProfileMenuItem(
                   label: AppStrings.privacyPolicy,
                   onTap: () => openWebsite('/privacy'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            AccountSettingsSection(
+              title: 'Settings',
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Text('Notifications', style: AppTextStyles.body14),
+                      const Spacer(),
+                      Obx(
+                            () => Switch(
+                          value: profile.notificationsEnabled.value,
+                          onChanged: profile.toggleNotifications,
+                          activeThumbColor: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      Text('Language', style: AppTextStyles.body14),
+                      const Spacer(),
+                      Text(profile.language.value, style: AppTextStyles.muted14),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Text('Prototype platform', style: AppTextStyles.body14),
+                      const Spacer(),
+                      ToggleButtons(
+                        isSelected: [profile.isIosPlatform, profile.isAndroidPlatform],
+                        onPressed: (index) {
+                          profile.setPrototypePlatform(index == 0 ? 'ios' : 'android');
+                        },
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        selectedColor: AppColors.surface,
+                        fillColor: AppColors.ink,
+                        color: AppColors.ink,
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 32),
+                        children: const [
+                          Text('IOS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('   ANDROID   ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
