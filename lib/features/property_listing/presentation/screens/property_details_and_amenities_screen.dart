@@ -72,20 +72,29 @@ class PropertyDetailsAndAmenitiesScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text('Amenities', style: AppTextStyles.medium14),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final a in controller.amenities)
-                  SelectChip(
-                    label: a.name,
-                    isPill: true,
-                    selected: draft.amenityIds.contains(a.id),
-                    onTap: () => controller.toggleAmenity(a.id),
+            const SizedBox(height: 4),
+            for (final a in controller.amenities)
+              InkWell(
+                onTap: () => controller.toggleAmenity(a.id),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          value: draft.amenityIds.contains(a.id),
+                          activeColor: AppColors.ink,
+                          onChanged: (_) => controller.toggleAmenity(a.id),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(a.name, style: AppTextStyles.body14)),
+                    ],
                   ),
-              ],
-            ),
+                ),
+              ),
             if (controller.choicesFailed.value)
               TextButton(
                 onPressed: controller.loadChoices,

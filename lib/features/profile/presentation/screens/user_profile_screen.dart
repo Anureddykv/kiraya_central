@@ -9,74 +9,77 @@ import 'package:kiraya_central/core/state/getx_controller_finder.dart';
 import 'package:kiraya_central/features/authentication/presentation/controllers/auth_controller.dart';
 import 'package:kiraya_central/features/profile/data/models/profile_models.dart';
 import 'package:kiraya_central/features/profile/presentation/controllers/profile_controller.dart';
-import 'package:kiraya_central/features/profile/presentation/screens/guest_profile_screen.dart';
-import 'package:kiraya_central/features/property_listing/presentation/controllers/property_listing_controller.dart';
-import 'package:kiraya_central/shared/widgets/app_error_widget.dart';
-import 'package:kiraya_central/shared/widgets/app_top_notification.dart';
-import 'package:kiraya_central/shared/widgets/contact_details_sheet.dart';
-import 'package:kiraya_central/core/services/website_links.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/account_settings_section.dart';
 import 'package:kiraya_central/features/profile/presentation/widgets/contact_sheet.dart';
-import 'package:kiraya_central/features/profile/presentation/widgets/profile_header.dart';
-import 'package:kiraya_central/features/profile/presentation/widgets/profile_menu_item.dart';
-import 'package:kiraya_central/shared/widgets/app_dialog.dart';
+import 'package:kiraya_central/features/profile/presentation/widgets/logout_dialog.dart';
+import 'package:kiraya_central/shared/widgets/app_bottom_navigation.dart';
+import 'package:kiraya_central/shared/widgets/app_network_image.dart';
 
 class UserProfileScreen extends StatelessWidget {
   const UserProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final auth = findOrPutController(() => AuthController());
     final profile = findOrPutController(() => ProfileController());
+    final auth = findOrPutController(() => AuthController());
 
-    return Obx(() {
-      final user = auth.currentUser.value;
-      if (!auth.isLoggedIn.value || user == null) {
-        return const GuestProfileScreen(standalone: false);
-      }
-      return Scaffold(
+    return Scaffold(
       backgroundColor: AppColors.background,
+      bottomNavigationBar: const AppBottomNavigation(current: AppTab.profile),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: profile.load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        child: Obx(() {
+          final me = profile.profile.value;
+          final user = auth.currentUser.value;
+          final name = (me?.name.isNotEmpty == true ? me?.name : user?.name) ?? 'Kiraya User';
+          final phone = (me?.phone.isNotEmpty == true ? me?.phone : user?.phone) ?? '';
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
             children: [
-              Text(AppStrings.profile,
-                  style: AppTextStyles.display.copyWith(fontSize: 24)),
-              const SizedBox(height: 16),
-              ProfileHeader(
-                title: user.name,
-                subtitle: [
-                  if (user.phone.isNotEmpty) user.phone,
-                  ?user.email,
-                ].join(' · '),
-                initial: user.initial,
-                onEdit: profile.profile.value == null
-                    ? null
-                    : () => _editProfile(context, profile),
-              ),
-              if (profile.hasError.value) ...[
-                const SizedBox(height: 16),
-                OfflineBanner(onRetry: profile.load),
-              ],
-              const SizedBox(height: 24),
               Row(
                 children: [
-                  Text(AppStrings.myListings, style: AppTextStyles.h3),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () => context.push(RoutePaths.listingType),
-                    child: Text(AppStrings.postNew, style: AppTextStyles.muted14),
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: AppColors.photoFallback,
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : 'K',
+                      style: AppTextStyles.h1.copyWith(color: AppColors.ink),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: AppTextStyles.h2),
+                        const SizedBox(height: 2),
+                        Text(phone.isEmpty ? 'No phone added' : phone, style: AppTextStyles.muted14),
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          onTap: () => _showEditProfile(context, profile),
+                          child: Text(
+                            'Edit profile',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 24),
               AccountSettingsSection(
-                title: '',
+                title: AppStrings.myListings,
                 children: [
                   if (profile.myListings.isEmpty)
-                    _empty(profile, 'You have not posted a listing yet.'),
+                    _empty(
+                      profile,
+                      'You have not posted any listings yet. Post one to reach tenants directly.',
+                    ),
                   for (final listing in profile.myListings)
                     _listingRow(context, profile, listing),
                 ],
@@ -100,6 +103,16 @@ class UserProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               AccountSettingsSection(
+                title: '',
+                children: [
+                  ProfileMenuItem(
+                    label: AppStrings.managedProperties,
+                    onTap: () => context.push(RoutePaths.managedProperties),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              AccountSettingsSection(
                 title: 'Settings',
                 children: [
                   Padding(
@@ -119,7 +132,7 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                 // const Divider(height: 1, color: AppColors.border),
+                  const Divider(height: 1, color: AppColors.border),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     child: Row(
@@ -130,9 +143,9 @@ class UserProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                 // const Divider(height: 1, color: AppColors.border),
+                  const Divider(height: 1, color: AppColors.border),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     child: Row(
                       children: [
                         Text('Prototype platform', style: AppTextStyles.body14),
@@ -196,10 +209,6 @@ class UserProfileScreen extends StatelessWidget {
                 title: '',
                 children: [
                   ProfileMenuItem(
-                    label: AppStrings.managedProperties,
-                    onTap: () => context.push(RoutePaths.managedProperties),
-                  ),
-                  ProfileMenuItem(
                     label: AppStrings.helpAndContact,
                     onTap: () => showContactSheet(context),
                   ),
@@ -251,207 +260,89 @@ class UserProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
             ],
-          ),
-        ),
+          );
+        }),
       ),
     );
-    });
   }
 
-  static Future<void> _editProfile(
-    BuildContext context,
-    ProfileController profile,
-  ) async {
-    final me = profile.profile.value!;
-    final saved = await showDetailsSheet(
-      context,
-      title: 'Edit profile',
-      submitLabel: 'Save',
-      fields: [
-        DetailsField('First name', value: me.firstName),
-        DetailsField('Last name', value: me.lastName),
-        DetailsField('Phone', value: me.phone, isPhone: true, optional: true),
-      ],
-      onSubmit: (v) =>
-          profile.saveProfile(firstName: v[0], lastName: v[1], phone: v[2]),
+  Widget _empty(ProfileController profile, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Text(text, style: AppTextStyles.muted14),
     );
-    if (saved && context.mounted) showTopNotification(context, 'Profile saved');
   }
 
-  static Widget _empty(ProfileController profile, String text) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          profile.isLoading.value ? 'Loading…' : text,
-          style: AppTextStyles.muted14,
-        ),
-      );
-
-  static Future<void> _pay(BuildContext context, MyListing listing) async {
-    final result = await findOrPutController(() => PropertyListingController())
-        .payFee(listing.type, listing.id);
-    if (context.mounted) {
-      showTopNotification(context, result.message, isError: !result.paid);
-    }
-  }
-
-  static Future<void> _edit(BuildContext context, MyListing listing) async {
-    final form = findOrPutController(() => PropertyListingController());
-    final problem = await form.startEditing(listing.type, listing.id);
-    if (!context.mounted) return;
-    if (problem != null) {
-      showTopError(context, problem);
-    } else if (GoRouter.of(context).state.uri.path == RoutePaths.userProfile) {
-      context.push(RoutePaths.listingType);
-    } else {
-      // They went somewhere else while it loaded.
-      form.stopEditing();
-    }
-  }
-
-  static Future<void> _delete(
-    BuildContext context,
-    ProfileController profile,
-    MyListing listing,
-  ) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Delete this listing?'),
-        content: Text(
-          '"${listing.title}" and its photos are removed for good.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text('Cancel'),
+  Widget _listingRow(BuildContext context, ProfileController profile, MyListing listing) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            child: AppNetworkImage(
+              imageUrl: listing.image,
+              width: 56,
+              height: 56,
+              fit: BoxFit.cover,
+            ),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(listing.priceLabel, style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.body14),
+                const SizedBox(height: 2),
+                Text(listing.badge, style: AppTextStyles.caption),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: AppColors.muted),
+            onSelected: (action) async {
+              if (action == 'delete') {
+                final err = await profile.deleteListing(listing);
+                if (context.mounted && err != null) {
+                  showTopNotification(context, err);
+                }
+              } else if (action == 'view') {
+                context.push(listing.isSale ? '/property/sale/${listing.id}' : '/property/rent/${listing.id}');
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'view', child: Text('View')),
+              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
           ),
         ],
       ),
     );
-    if (sure != true) return;
-    final problem = await profile.deleteListing(listing);
-    if (!context.mounted) return;
-    problem == null
-        ? showTopNotification(context, 'Listing deleted')
-        : showTopError(context, problem);
   }
 
-  /// Tapping opens a live listing, or pays for one that waits on its fee.
-  static Widget _listingRow(
-    BuildContext context,
-    ProfileController profile,
-    MyListing listing,
-  ) {
-    final opening =
-        findOrPutController(() => PropertyListingController()).opening.value;
-    final open = listing.isLive
-        ? () => context.push(
-              '/property/${listing.type == 'sell' ? 'sale' : 'rent'}/${listing.id}',
-            )
-        : listing.awaitingPayment
-            ? () => _pay(context, listing)
-            : null;
-    return InkWell(
-      onTap: open,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 17),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                listing.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.body14,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.photoFallback,
-                borderRadius: BorderRadius.circular(AppRadius.full),
-              ),
-              child: Text(
-                listing.status,
-                style: AppTextStyles.caption.copyWith(
-                  color: listing.isLive ? AppColors.success : AppColors.muted,
-                ),
-              ),
-            ),
-            if (opening == '${listing.type}-${listing.id}')
-              const SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              )
-            else
-              PopupMenuButton<VoidCallback>(
-                tooltip: 'Options',
-                enabled: opening == null,
-                icon: const Icon(Icons.more_vert, size: 18, color: AppColors.muted),
-                onSelected: (run) => run(),
-                itemBuilder: (_) => [
-                  if (open != null)
-                    PopupMenuItem(
-                      value: open,
-                      child: Text(listing.isLive ? 'View' : 'Pay to publish'),
-                    ),
-                  PopupMenuItem(
-                    value: () => _edit(context, listing),
-                    child: const Text('Edit'),
-                  ),
-                  PopupMenuItem(
-                    value: () => context.push(RoutePaths.papersOf(listing.type, listing.id)),
-                    child: const Text('Reports & documents'),
-                  ),
-                  PopupMenuItem(
-                    value: () => _delete(context, profile, listing),
-                    child: const Text('Delete'),
-                  ),
-                ],
-              ),
-          ],
-        ),
+  Widget _visit(String title, String subtitle, String status) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
-    );
-  }
-
-  static Widget _visit(String title, String when, String status) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body14,
-                ),
-                Text(
-                  when,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption,
-                ),
+                Text(title, style: AppTextStyles.medium14.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: AppTextStyles.muted14),
               ],
             ),
           ),
-          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -462,6 +353,70 @@ class UserProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showEditProfile(BuildContext context, ProfileController profile) {
+    final user = Get.find<AuthController>().currentUser.value;
+    final first = TextEditingController(text: user?.name.split(' ').first ?? '');
+    final last = TextEditingController(text: user?.name.split(' ').skip(1).join(' ') ?? '');
+    final phone = TextEditingController(text: user?.phone ?? '');
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit profile', style: AppTextStyles.h2),
+              const SizedBox(height: 16),
+              AppTextField(
+                label: 'First name',
+                initialValue: first.text,
+                onChanged: (v) => first.text = v,
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                label: 'Last name',
+                initialValue: last.text,
+                onChanged: (v) => last.text = v,
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                label: 'Phone',
+                initialValue: phone.text,
+                keyboardType: TextInputType.phone,
+                onChanged: (v) => phone.text = v,
+              ),
+              const SizedBox(height: 24),
+              AppButton(
+                label: 'Save profile',
+                onPressed: () async {
+                  final err = await profile.saveProfile(
+                    firstName: first.text,
+                    lastName: last.text,
+                    phone: phone.text,
+                  );
+                  if (sheetContext.mounted) {
+                    Navigator.of(sheetContext).pop();
+                    if (err != null) {
+                      showTopNotification(sheetContext, err);
+                    }
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
