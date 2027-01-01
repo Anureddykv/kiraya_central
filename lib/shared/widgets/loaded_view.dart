@@ -8,10 +8,16 @@ import 'package:kiraya_central/shared/widgets/app_loading_indicator.dart';
 /// went wrong with a retry. Pulling down loads it again, so [builder] must
 /// return something that scrolls.
 class LoadedView<T> extends StatefulWidget {
-  const LoadedView({super.key, required this.load, required this.builder});
+  const LoadedView({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.loadingWidget,
+  });
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+  final Widget? loadingWidget;
 
   @override
   State<LoadedView<T>> createState() => _LoadedViewState<T>();
@@ -41,52 +47,43 @@ class _LoadedViewState<T> extends State<LoadedView<T>> {
             );
           }
           if (!answer.hasData) {
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const SizedBox(height: 20),
-                ShimmerLoading(
-                  child: Container(
-                    height: 28,
-                    width: 200,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+            return widget.loadingWidget ??
+                ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    const SizedBox(height: 20),
+                    ShimmerLoading(
+                      child: Container(
+                        height: 28,
+                        width: 200,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ShimmerLoading(
-                  child: Container(
-                    height: 180,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    const SizedBox(height: 16),
+                    ShimmerLoading(
+                      child: Container(
+                        height: 180,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ShimmerLoading(
-                  child: Container(
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    const SizedBox(height: 16),
+                    ShimmerLoading(
+                      child: Container(
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ShimmerLoading(
-                  child: Container(
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                ),
-              ],
-            );
+                  ],
+                );
           }
           return RefreshIndicator(
             onRefresh: _reload,
